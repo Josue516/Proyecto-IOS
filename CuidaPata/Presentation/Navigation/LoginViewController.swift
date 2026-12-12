@@ -12,13 +12,29 @@ final class LoginViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let stackView = UIStackView()
 
+    private let logoImageView: UIImageView = {
+        let iv = UIImageView(image: UIImage(systemName: "pawprint.fill"))
+        iv.tintColor = .systemTeal
+        iv.contentMode = .scaleAspectFit
+        iv.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        return iv
+    }()
+
     private let logoLabel: UILabel = {
         let label = UILabel()
-        label.text = "🐾 CuidaPata"
+        label.text = "CuidaPata"
         label.font = .systemFont(ofSize: 32, weight: .bold)
         label.textColor = .systemTeal
         label.textAlignment = .center
         return label
+    }()
+
+    private lazy var logoStack: UIStackView = {
+        let st = UIStackView(arrangedSubviews: [logoImageView, logoLabel])
+        st.axis = .horizontal
+        st.spacing = 8
+        st.alignment = .center
+        return st
     }()
 
     private let subtituloLabel: UILabel = {
@@ -94,13 +110,13 @@ final class LoginViewController: UIViewController {
             stackView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: -32)
         ])
 
-        [logoLabel, subtituloLabel, selectorModoSegment,
+        [logoStack, subtituloLabel, selectorModoSegment,
          nombreTextField, telefonoTextField, distritoTextField, selectorRolSegment,
          correoTextField, contrasenaTextField, botonPrincipal, indicadorCarga].forEach {
             stackView.addArrangedSubview($0)
         }
 
-        stackView.setCustomSpacing(4, after: logoLabel)
+        stackView.setCustomSpacing(4, after: logoStack)
         stackView.setCustomSpacing(24, after: subtituloLabel)
 
         selectorModoSegment.addTarget(self, action: #selector(cambioModo), for: .valueChanged)
@@ -185,11 +201,7 @@ final class LoginViewController: UIViewController {
         cargando ? indicadorCarga.startAnimating() : indicadorCarga.stopAnimating()
     }
 
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
-    }
+
 
     private static func crearCampoTexto(placeholder: String, teclado: UIKeyboardType = .default, esSegura: Bool = false) -> UITextField {
         let tf = UITextField()

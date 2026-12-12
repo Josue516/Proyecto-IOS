@@ -13,7 +13,7 @@ final class MainPageContainerViewController: UIViewController {
     private lazy var segmentedControl: UISegmentedControl = {
         let control = UISegmentedControl(items: pageTitles)
         control.selectedSegmentIndex = 0
-        control.selectedSegmentTintColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0) // #2E9E6B
+        control.selectedSegmentTintColor = .cuidaPataVerde // #2E9E6B
         control.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
         control.setTitleTextAttributes([.foregroundColor: UIColor.lightGray], for: .normal)
         control.translatesAutoresizingMaskIntoConstraints = false
@@ -89,7 +89,7 @@ final class MainPageContainerViewController: UIViewController {
         appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
         navigationController?.navigationBar.standardAppearance = appearance
         navigationController?.navigationBar.scrollEdgeAppearance = appearance
-        navigationController?.navigationBar.tintColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0)
+        navigationController?.navigationBar.tintColor = .cuidaPataVerde
 
         // Botón Cerrar Sesión a la derecha (visible para todos los roles)
         let botonSalir = UIBarButtonItem(
@@ -160,11 +160,7 @@ final class MainPageContainerViewController: UIViewController {
     }
 
     @objc private func confirmarCerrarSesion() {
-        let alerta = UIAlertController(
-            title: "Cerrar Sesión",
-            message: "¿Deseas salir de tu cuenta actual?",
-            preferredStyle: .alert
-        )
+        let alerta = UIAlertController(title: "Cerrar Sesión", message: "¿Deseas salir de tu cuenta actual?", preferredStyle: .alert)
         alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
         alerta.addAction(UIAlertAction(title: "Salir", style: .destructive) { [weak self] _ in
             self?.ejecutarLogout()

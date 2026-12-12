@@ -7,8 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CA2B1AA930CC763000BD2BAE /* UIViewController+Alerta.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2B1AA530CC762F00BD2BAE /* UIViewController+Alerta.swift */; };
+		CA2B1AAA30CC763000BD2BAE /* AgendaHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2B1AA630CC762F00BD2BAE /* AgendaHelper.swift */; };
+		CA2B1AAB30CC763000BD2BAE /* UIColor+CuidaPata.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2B1AA730CC762F00BD2BAE /* UIColor+CuidaPata.swift */; };
+		CA2B1AAC30CC763000BD2BAE /* DistritoPickerHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2B1AA830CC762F00BD2BAE /* DistritoPickerHelper.swift */; };
 		CA596E2B30BBBEA900FAD315 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E2A30BBBEA900FAD315 /* AppDelegate.swift */; };
-		CA596E3030BBBEFA00FAD315 /* PlaceholderPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E2F30BBBEFA00FAD315 /* PlaceholderPageViewController.swift */; };
 		CA596E3230BBBF0400FAD315 /* MainPageContainerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E3130BBBF0400FAD315 /* MainPageContainerViewController.swift */; };
 		CA596E3830BBBF5500FAD315 /* CoreDataStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E3730BBBF5500FAD315 /* CoreDataStack.swift */; };
 		CA596E3A30BBBF5A00FAD315 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E3930BBBF5A00FAD315 /* APIClient.swift */; };
@@ -33,7 +36,6 @@
 		CAE811D830C1395500159828 /* MisSolicitudesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAE811D730C1395500159828 /* MisSolicitudesViewController.swift */; };
 		CAE811DA30C1398700159828 /* DetalleSolicitudDuenoViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAE811D930C1398700159828 /* DetalleSolicitudDuenoViewController.swift */; };
 		CAE811DC30C13A0200159828 /* PerfilDuenoViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAE811DB30C13A0200159828 /* PerfilDuenoViewController.swift */; };
-		CAF0E08830BB9DA40002888B /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAF0E08730BB9DA40002888B /* ViewController.swift */; };
 		CAF0E08D30BB9DA60002888B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CAF0E08C30BB9DA60002888B /* Assets.xcassets */; };
 		CAF0E09030BB9DA60002888B /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = CAF0E08E30BB9DA60002888B /* LaunchScreen.storyboard */; };
 		CAF0E09F30BBA0370002888B /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = CAF0E09E30BBA0370002888B /* Alamofire */; };
@@ -41,8 +43,11 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		CA2B1AA530CC762F00BD2BAE /* UIViewController+Alerta.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIViewController+Alerta.swift"; sourceTree = "<group>"; };
+		CA2B1AA630CC762F00BD2BAE /* AgendaHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AgendaHelper.swift; sourceTree = "<group>"; };
+		CA2B1AA730CC762F00BD2BAE /* UIColor+CuidaPata.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIColor+CuidaPata.swift"; sourceTree = "<group>"; };
+		CA2B1AA830CC762F00BD2BAE /* DistritoPickerHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DistritoPickerHelper.swift; sourceTree = "<group>"; };
 		CA596E2A30BBBEA900FAD315 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		CA596E2F30BBBEFA00FAD315 /* PlaceholderPageViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PlaceholderPageViewController.swift; sourceTree = "<group>"; };
 		CA596E3130BBBF0400FAD315 /* MainPageContainerViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainPageContainerViewController.swift; sourceTree = "<group>"; };
 		CA596E3730BBBF5500FAD315 /* CoreDataStack.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CoreDataStack.swift; sourceTree = "<group>"; };
 		CA596E3930BBBF5A00FAD315 /* APIClient.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
@@ -67,7 +72,6 @@
 		CAE811D930C1398700159828 /* DetalleSolicitudDuenoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetalleSolicitudDuenoViewController.swift; sourceTree = "<group>"; };
 		CAE811DB30C13A0200159828 /* PerfilDuenoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfilDuenoViewController.swift; sourceTree = "<group>"; };
 		CAF0E08030BB9DA40002888B /* CuidaPata.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CuidaPata.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		CAF0E08730BB9DA40002888B /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
 		CAF0E08C30BB9DA60002888B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CAF0E08F30BB9DA60002888B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		CAF0E09130BB9DA60002888B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -101,7 +105,10 @@
 		CA596E2D30BBBEE500FAD315 /* Common */ = {
 			isa = PBXGroup;
 			children = (
-				CA596E2F30BBBEFA00FAD315 /* PlaceholderPageViewController.swift */,
+				CA2B1AA630CC762F00BD2BAE /* AgendaHelper.swift */,
+				CA2B1AA830CC762F00BD2BAE /* DistritoPickerHelper.swift */,
+				CA2B1AA730CC762F00BD2BAE /* UIColor+CuidaPata.swift */,
+				CA2B1AA530CC762F00BD2BAE /* UIViewController+Alerta.swift */,
 			);
 			path = Common;
 			sourceTree = "<group>";
@@ -210,7 +217,6 @@
 				CA596E3330BBBF2400FAD315 /* Core */,
 				CA596E2C30BBBED100FAD315 /* Presentation */,
 				CAF0E0B030BBBD0A0002888B /* App */,
-				CAF0E08730BB9DA40002888B /* ViewController.swift */,
 				CAF0E08C30BB9DA60002888B /* Assets.xcassets */,
 				CAF0E08E30BB9DA60002888B /* LaunchScreen.storyboard */,
 				CAF0E09130BB9DA60002888B /* Info.plist */,
@@ -312,7 +318,7 @@
 				CA596E3830BBBF5500FAD315 /* CoreDataStack.swift in Sources */,
 				CAE811DA30C1398700159828 /* DetalleSolicitudDuenoViewController.swift in Sources */,
 				CAF0E0B230BBBD1A0002888B /* SceneDelegate.swift in Sources */,
-				CA596E3030BBBEFA00FAD315 /* PlaceholderPageViewController.swift in Sources */,
+				CA2B1AAA30CC763000BD2BAE /* AgendaHelper.swift in Sources */,
 				CA689A9330BFBE7000B649A5 /* LoginViewController.swift in Sources */,
 				CA8DFD6F30C092090019FAD1 /* MisMascotasViewController.swift in Sources */,
 				CA596E3A30BBBF5A00FAD315 /* APIClient.swift in Sources */,
@@ -320,17 +326,19 @@
 				CA596E2B30BBBEA900FAD315 /* AppDelegate.swift in Sources */,
 				CA8DFD7130C0979F0019FAD1 /* AgregarMascotaViewController.swift in Sources */,
 				CAE811DC30C13A0200159828 /* PerfilDuenoViewController.swift in Sources */,
+				CA2B1AAB30CC763000BD2BAE /* UIColor+CuidaPata.swift in Sources */,
 				CA8EDFD330CBA8F500F01ACF /* DetalleSolicitudCuidadorViewController.swift in Sources */,
 				CA596E3230BBBF0400FAD315 /* MainPageContainerViewController.swift in Sources */,
 				CA689A8730BFBBE900B649A5 /* EnumsCuidaPata.swift in Sources */,
-				CAF0E08830BB9DA40002888B /* ViewController.swift in Sources */,
 				CA689A8930BFBC1B00B649A5 /* RespuestasGenericas.swift in Sources */,
 				CA689A8D30BFBC7700B649A5 /* CuidadorDetalle.swift in Sources */,
+				CA2B1AAC30CC763000BD2BAE /* DistritoPickerHelper.swift in Sources */,
 				CA8DFD6D30C091FD0019FAD1 /* SolicitarServicioViewController.swift in Sources */,
 				CA689A9130BFBCEB00B649A5 /* SolicitudServicio.swift in Sources */,
 				CA596E3C30BBBF5F00FAD315 /* FirebaseAuthManager.swift in Sources */,
 				CA8EDFD530CBA95D00F01ACF /* PerfilCuidadorViewController.swift in Sources */,
 				CAE811D830C1395500159828 /* MisSolicitudesViewController.swift in Sources */,
+				CA2B1AA930CC763000BD2BAE /* UIViewController+Alerta.swift in Sources */,
 				CA689A8B30BFBC3500B649A5 /* Usuario.swift in Sources */,
 				CA689A8F30BFBCBE00B649A5 /* Mascota.swift in Sources */,
 			);

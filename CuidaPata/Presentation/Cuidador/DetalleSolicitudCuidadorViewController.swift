@@ -1,6 +1,4 @@
 import UIKit
-import EventKit
-import UserNotifications
 
 
 final class DetalleSolicitudCuidadorViewController: UIViewController {
@@ -26,14 +24,14 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
         return l
     }()
 
-    private lazy var botonAceptar = crearBoton(titulo: "✅ Aceptar Solicitud", color: UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0))
-    private lazy var botonRechazar = crearBoton(titulo: "❌ Rechazar y Reembolsar", color: .systemRed)
-    private lazy var botonIniciar = crearBoton(titulo: "▶️ Iniciar Servicio (En Curso)", color: .systemBlue)
-    private lazy var botonEnviarReporte = crearBoton(titulo: "💬 Enviar Actualización al Dueño", color: .systemIndigo)
-    private lazy var botonCompletar = crearBoton(titulo: "🏁 Finalizar y Liberar Pago", color: UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0))
-    private lazy var botonCalendario = crearBoton(titulo: "📅 Agendar en mi Calendario", color: .systemBlue)
-    private lazy var botonNotificacion = crearBoton(titulo: "🔔 Recordarme 30 min antes", color: .systemIndigo)
-    private lazy var botonCalificarDueno = crearBoton(titulo: "⭐️ Calificar al Dueño", color: .systemOrange)
+    private lazy var botonAceptar = crearBoton(titulo: "Aceptar Solicitud", simbolo: "checkmark.circle.fill", color: .cuidaPataVerde)
+    private lazy var botonRechazar = crearBoton(titulo: "Rechazar y Reembolsar", simbolo: "xmark.circle.fill", color: .systemRed)
+    private lazy var botonIniciar = crearBoton(titulo: "Iniciar Servicio", simbolo: "play.circle.fill", color: .systemBlue)
+    private lazy var botonEnviarReporte = crearBoton(titulo: "Enviar Actualización al Dueño", simbolo: "bubble.left.fill", color: .systemIndigo)
+    private lazy var botonCompletar = crearBoton(titulo: "Finalizar y Liberar Pago", simbolo: "flag.checkered.circle.fill", color: .cuidaPataVerde)
+    private lazy var botonCalendario = crearBoton(titulo: "Agendar en mi Calendario", simbolo: "calendar.badge.plus", color: .systemBlue)
+    private lazy var botonNotificacion = crearBoton(titulo: "Recordarme 30 min antes", simbolo: "bell.badge.fill", color: .systemIndigo)
+    private lazy var botonCalificarDueno = crearBoton(titulo: "Calificar al Dueño", simbolo: "star.fill", color: .systemOrange)
 
     init(solicitud: SolicitudServicio) {
         self.solicitud = solicitud
@@ -196,29 +194,7 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
                     parametros: ["estado": nuevoEstado.rawValue]
                 )
                 await MainActor.run {
-                    self.solicitud = SolicitudServicio(
-                        id: self.solicitud.id,
-                        duenoId: self.solicitud.duenoId,
-                        cuidadorId: self.solicitud.cuidadorId,
-                        mascotaId: self.solicitud.mascotaId,
-                        nombreDueno: self.solicitud.nombreDueno,
-                        nombreCuidador: self.solicitud.nombreCuidador,
-                        nombreMascota: self.solicitud.nombreMascota,
-                        especieMascota: self.solicitud.especieMascota,
-                        tipoServicio: self.solicitud.tipoServicio,
-                        fechaProgramada: self.solicitud.fechaProgramada,
-                        fechaProgramadaISO: self.solicitud.fechaProgramadaISO,
-                        horas: self.solicitud.horas,
-                        tarifaHora: self.solicitud.tarifaHora,
-                        subtotal: self.solicitud.subtotal,
-                        comisionPlataforma: self.solicitud.comisionPlataforma,
-                        gananciaCuidador: self.solicitud.gananciaCuidador,
-                        estado: resp.estado,
-                        estaPagado: resp.estaPagado ?? self.solicitud.estaPagado,
-                        estadoPago: resp.estadoPago ?? self.solicitud.estadoPago,
-                        notas: self.solicitud.notas,
-                        ultimaActualizacionTexto: self.solicitud.ultimaActualizacionTexto
-                    )
+                    self.solicitud = self.solicitud.aplicando(resp)
                     self.actualizarVistaSegunEstado()
                     self.alActualizarSolicitud?()
                     self.mostrarAlerta(titulo: "Actualizado", mensaje: mensajeExito)
@@ -317,9 +293,12 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
 
     // MARK: - Helpers
 
-    private func crearBoton(titulo: String, color: UIColor) -> UIButton {
+    private func crearBoton(titulo: String, simbolo: String, color: UIColor) -> UIButton {
         var config = UIButton.Configuration.filled()
         config.title = titulo
+        config.image = UIImage(systemName: simbolo)
+        config.imagePadding = 8
+        config.imagePlacement = .leading
         config.baseBackgroundColor = color
         config.cornerStyle = .medium
         config.buttonSize = .large
@@ -330,83 +309,30 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
         dismiss(animated: true)
     }
 
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
-    }
+
     
     // MARK: - EventKit y UserNotifications (Cuidador)
 
     @objc private func agendarEnCalendario() {
-        let store = EKEventStore()
-        let manejadorPermiso: (Bool, Error?) -> Void = { [weak self] concedido, _ in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                guard concedido else {
-                    self.mostrarAlerta(titulo: "Permiso denegado", mensaje: "Activa el permiso de Calendario en Ajustes.")
-                    return
-                }
-                let evento = EKEvent(eventStore: store)
-                evento.title = "Servicio CuidaPata: \(self.solicitud.nombreMascota ?? "Perro") (Dueño: \(self.solicitud.nombreDueno ?? "-"))"
-                evento.notes = "Tipo: \(self.solicitud.tipoServicio)\nIndicaciones: \(self.solicitud.notas ?? "Ninguna")"
-
-                let fechaInicio = self.obtenerFechaProgramadaDate() ?? Date().addingTimeInterval(3600)
-                evento.startDate = fechaInicio
-                evento.endDate = fechaInicio.addingTimeInterval(TimeInterval(self.solicitud.horas * 3600))
-                evento.calendar = store.defaultCalendarForNewEvents
-
-                do {
-                    try store.save(evento, span: .thisEvent)
-                    self.mostrarAlerta(titulo: "Agendado", mensaje: "El servicio se guardó en tu calendario de iOS.")
-                } catch {
-                    self.mostrarAlerta(titulo: "Error", mensaje: error.localizedDescription)
-                }
-            }
-        }
-
-        if #available(iOS 17.0, *) {
-            store.requestFullAccessToEvents(completion: manejadorPermiso)
-        } else {
-            store.requestAccess(to: .event, completion: manejadorPermiso)
-        }
+        let fechaInicio = obtenerFechaProgramadaDate() ?? Date().addingTimeInterval(3600)
+        AgendaHelper.agendarEnCalendario(
+            desde: self,
+            titulo: "Servicio CuidaPata: \(solicitud.nombreMascota ?? "Perro") (Dueño: \(solicitud.nombreDueno ?? "-"))",
+            notas: "Tipo: \(solicitud.tipoServicio)\nIndicaciones: \(solicitud.notas ?? "Ninguna")",
+            fechaInicio: fechaInicio,
+            horas: solicitud.horas
+        )
     }
 
     @objc private func programarNotificacionLocal() {
-        let center = UNUserNotificationCenter.current()
-        center.requestAuthorization(options: [.alert, .sound]) { [weak self] concedido, _ in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                guard concedido else {
-                    self.mostrarAlerta(titulo: "Notificaciones desactivadas", mensaje: "Habilita las notificaciones en Ajustes.")
-                    return
-                }
-
-                let contenido = UNMutableNotificationContent()
-                contenido.title = "🐾 Servicio CuidaPata Próximo"
-                contenido.body = "Tienes un servicio con \(self.solicitud.nombreMascota ?? "un perro") (Dueño: \(self.solicitud.nombreDueno ?? "-"))."
-                contenido.sound = .default
-
-                let fechaServicio = self.obtenerFechaProgramadaDate() ?? Date()
-                let segundosHastaAlerta = max(10, fechaServicio.timeIntervalSinceNow - 1800)
-
-                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: segundosHastaAlerta, repeats: false)
-                let request = UNNotificationRequest(identifier: "cuidapata_cuidador_\(self.solicitud.id)", content: contenido, trigger: trigger)
-
-                center.add(request) { error in
-                    DispatchQueue.main.async {
-                        if let error = error {
-                            self.mostrarAlerta(titulo: "Error", mensaje: error.localizedDescription)
-                        } else {
-                            let texto = segundosHastaAlerta <= 15
-                                ? "Recordatorio de prueba programado en 10 segundos."
-                                : "Te avisaremos 30 minutos antes del servicio."
-                            self.mostrarAlerta(titulo: "Recordatorio Listo", mensaje: texto)
-                        }
-                    }
-                }
-            }
-        }
+        let fecha = obtenerFechaProgramadaDate() ?? Date()
+        AgendaHelper.programarNotificacion(
+            desde: self,
+            identificador: "cuidapata_cuidador_\(solicitud.id)",
+            titulo: "Servicio CuidaPata Próximo",
+            cuerpo: "Tienes un servicio con \(solicitud.nombreMascota ?? "un perro") (Dueño: \(solicitud.nombreDueno ?? "-")).",
+            fechaServicio: fecha
+        )
     }
 
     private func obtenerFechaProgramadaDate() -> Date? {

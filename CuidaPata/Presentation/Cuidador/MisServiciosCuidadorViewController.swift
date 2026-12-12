@@ -2,12 +2,6 @@ import UIKit
 
 final class MisServiciosCuidadorViewController: UIViewController {
 
-    private let distritosLima = [
-        "Miraflores", "San Isidro", "Santiago de Surco", "San Borja",
-        "La Molina", "Barranco", "Magdalena del Mar", "Jesús María",
-        "Lince", "Pueblo Libre", "San Miguel", "Los Olivos",
-        "San Martín de Porres", "Chorrillos", "Otro distrito"
-    ]
     private var distritoSeleccionado: String = "Miraflores"
 
     // MARK: - Elementos UI
@@ -17,7 +11,9 @@ final class MisServiciosCuidadorViewController: UIViewController {
 
     private lazy var selectorDistritoButton: UIButton = {
         var config = UIButton.Configuration.tinted()
-        config.title = "📍 Zona de cobertura: Miraflores ▾"
+        config.title = "Zona de cobertura: Miraflores ▾"
+        config.image = UIImage(systemName: "mappin.and.ellipse")
+        config.imagePadding = 6
         config.baseForegroundColor = .label
         config.baseBackgroundColor = .systemBackground
         config.cornerStyle = .medium
@@ -45,7 +41,7 @@ final class MisServiciosCuidadorViewController: UIViewController {
     private let gananciaNetaLabel: UILabel = {
         let l = UILabel()
         l.font = .systemFont(ofSize: 12, weight: .medium)
-        l.textColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0) // #2E9E6B
+        l.textColor = .cuidaPataVerde // #2E9E6B
         l.text = "Recibirás S/ 0.00 por hora (después del 15 % de comisión de plataforma)."
         l.numberOfLines = 0
         return l
@@ -66,7 +62,7 @@ final class MisServiciosCuidadorViewController: UIViewController {
     private let botonGuardar: UIButton = {
         var config = UIButton.Configuration.filled()
         config.title = "Guardar Servicios y Tarifas"
-        config.baseBackgroundColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0) // #2E9E6B
+        config.baseBackgroundColor = .cuidaPataVerde // #2E9E6B
         config.cornerStyle = .medium
         config.buttonSize = .large
         return UIButton(configuration: config)
@@ -87,19 +83,14 @@ final class MisServiciosCuidadorViewController: UIViewController {
     }
 
     private func configurarMenuDistritos() {
-        let acciones = distritosLima.map { distrito in
-            UIAction(title: distrito, state: (distrito == distritoSeleccionado) ? .on : .off) { [weak self] _ in
-                guard let self = self else { return }
-                self.distritoSeleccionado = distrito
-                self.selectorDistritoButton.configuration?.title = "📍 Zona de cobertura: \(distrito) ▾"
-                self.otroDistritoTextField.isHidden = (distrito != "Otro distrito")
-                if distrito != "Otro distrito" {
-                    self.otroDistritoTextField.text = ""
-                }
-                self.configurarMenuDistritos()
-            }
+        selectorDistritoButton.menu = DistritoHelper.construirMenu(seleccionado: distritoSeleccionado) { [weak self] distrito in
+            guard let self else { return }
+            self.distritoSeleccionado = distrito
+            self.selectorDistritoButton.configuration?.title = "Zona de cobertura: \(distrito) ▾"
+            self.otroDistritoTextField.isHidden = (distrito != "Otro distrito")
+            if distrito != "Otro distrito" { self.otroDistritoTextField.text = "" }
+            self.configurarMenuDistritos()
         }
-        selectorDistritoButton.menu = UIMenu(title: "Selecciona distrito de cobertura", children: acciones)
     }
 
     private func configurarInterfaz() {
@@ -127,15 +118,15 @@ final class MisServiciosCuidadorViewController: UIViewController {
         experienciaTextField.delegate = self
         tarifaTextField.addTarget(self, action: #selector(recalcularGananciaNeta), for: .editingChanged)
 
-        switchPaseo.onTintColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0)
-        switchDomicilio.onTintColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0)
-        switchGuarderia.onTintColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0)
+        switchPaseo.onTintColor = .cuidaPataVerde
+        switchDomicilio.onTintColor = .cuidaPataVerde
+        switchGuarderia.onTintColor = .cuidaPataVerde
 
         [
             crearSeccion("Modalidades que ofreces"),
-            crearFilaSwitch(titulo: "🐕 Paseo de perros", subtitulo: "Caminatas por parques y zonas cercanas", control: switchPaseo),
-            crearFilaSwitch(titulo: "🏠 Cuidado a domicilio", subtitulo: "Atención en la casa del dueño", control: switchDomicilio),
-            crearFilaSwitch(titulo: "🏡 Guardería", subtitulo: "Hospedaje diurno en tu hogar", control: switchGuarderia),
+            crearFilaSwitch(titulo: "Paseo de perros", simbolo: "figure.walk", subtitulo: "Caminatas por parques y zonas cercanas", control: switchPaseo),
+            crearFilaSwitch(titulo: "Cuidado a domicilio", simbolo: "house.fill", subtitulo: "Atención en la casa del dueño", control: switchDomicilio),
+            crearFilaSwitch(titulo: "Guardería", simbolo: "building.2.fill", subtitulo: "Hospedaje diurno en tu hogar", control: switchGuarderia),
             crearSeccion("Tarifa y Cobertura"),
             selectorDistritoButton,
             otroDistritoTextField,
@@ -161,10 +152,16 @@ final class MisServiciosCuidadorViewController: UIViewController {
         return l
     }
 
-    private func crearFilaSwitch(titulo: String, subtitulo: String, control: UISwitch) -> UIView {
+    private func crearFilaSwitch(titulo: String, simbolo: String, subtitulo: String, control: UISwitch) -> UIView {
         let contenedor = UIView()
         contenedor.backgroundColor = .systemBackground
         contenedor.layer.cornerRadius = 10
+
+        let icono = UIImageView(image: UIImage(systemName: simbolo))
+        icono.tintColor = .cuidaPataVerde
+        icono.contentMode = .scaleAspectFit
+        icono.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        icono.heightAnchor.constraint(equalToConstant: 24).isActive = true
 
         let lblTitulo = UILabel()
         lblTitulo.text = titulo
@@ -179,7 +176,7 @@ final class MisServiciosCuidadorViewController: UIViewController {
         textos.axis = .vertical
         textos.spacing = 2
 
-        let fila = UIStackView(arrangedSubviews: [textos, control])
+        let fila = UIStackView(arrangedSubviews: [icono, textos, control])
         fila.axis = .horizontal
         fila.alignment = .center
         fila.spacing = 12
@@ -227,13 +224,13 @@ final class MisServiciosCuidadorViewController: UIViewController {
                 await MainActor.run {
                     guard let perfil = resumen.perfilCuidador else { return }
                     let distrito = perfil.distrito ?? "Miraflores"
-                    if self.distritosLima.contains(distrito) {
+                    if DistritoHelper.esPredefinido(distrito) {
                         self.distritoSeleccionado = distrito
-                        self.selectorDistritoButton.configuration?.title = "📍 Zona de cobertura: \(distrito) ▾"
+                        self.selectorDistritoButton.configuration?.title = "Zona de cobertura: \(distrito) ▾"
                         self.otroDistritoTextField.isHidden = true
                     } else {
                         self.distritoSeleccionado = "Otro distrito"
-                        self.selectorDistritoButton.configuration?.title = "📍 Zona de cobertura: Otro distrito ▾"
+                          self.selectorDistritoButton.configuration?.title = "Zona de cobertura: Otro distrito ▾"
                         self.otroDistritoTextField.isHidden = false
                         self.otroDistritoTextField.text = distrito
                     }
@@ -317,11 +314,7 @@ final class MisServiciosCuidadorViewController: UIViewController {
         }
     }
 
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
-    }
+
 }
 
 // MARK: - Validación Numérica (UITextFieldDelegate)

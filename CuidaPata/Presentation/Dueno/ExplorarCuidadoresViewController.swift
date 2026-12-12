@@ -2,7 +2,8 @@ import UIKit
 
 final class ExplorarCuidadoresViewController: UIViewController {
 
-    private var cuidadores: [CuidadorDetalle] = []
+    private var cuidadoresTodos: [CuidadorDetalle] = []
+    private var cuidadoresFiltrados: [CuidadorDetalle] = []
     private var servicioSeleccionado: TipoServicio? = nil
 
     // MARK: - Elementos UI
@@ -12,6 +13,7 @@ final class ExplorarCuidadoresViewController: UIViewController {
         tf.placeholder = "Filtrar por distrito (ej. Miraflores, Surco)..."
         tf.borderStyle = .roundedRect
         tf.clearButtonMode = .whileEditing
+        tf.autocorrectionType = .no
         tf.returnKeyType = .search
         tf.translatesAutoresizingMaskIntoConstraints = false
         return tf
@@ -53,6 +55,10 @@ final class ExplorarCuidadoresViewController: UIViewController {
         title = "Explorar Cuidadores"
         view.backgroundColor = .systemGroupedBackground
         configurarInterfaz()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
         cargarCuidadores()
     }
 
@@ -69,6 +75,7 @@ final class ExplorarCuidadoresViewController: UIViewController {
 
         refreshControl.addTarget(self, action: #selector(recargarDatos), for: .valueChanged)
         filtroServicioSegment.addTarget(self, action: #selector(cambioFiltroServicio), for: .valueChanged)
+        filtroDistritoTextField.addTarget(self, action: #selector(aplicarFiltrosLocales), for: .editingChanged)
         filtroDistritoTextField.delegate = self
 
         NSLayoutConstraint.activate([
@@ -91,9 +98,13 @@ final class ExplorarCuidadoresViewController: UIViewController {
             estadoVacioLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 32),
             estadoVacioLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -32)
         ])
+
+        let tap = UITapGestureRecognizer(target: view, action: #selector(UIView.endEditing))
+        tap.cancelsTouchesInView = false
+        view.addGestureRecognizer(tap)
     }
 
-    // MARK: - Carga de Datos
+    // MARK: - Carga y Filtrado de Datos
 
     @objc private func recargarDatos() {
         cargarCuidadores()
@@ -102,28 +113,16 @@ final class ExplorarCuidadoresViewController: UIViewController {
     @objc private func cambioFiltroServicio() {
         let idx = filtroServicioSegment.selectedSegmentIndex
         servicioSeleccionado = (idx == 0) ? nil : TipoServicio.allCases[idx - 1]
-        cargarCuidadores()
+        aplicarFiltrosLocales()
     }
 
     func cargarCuidadores() {
-        var queryItems: [String] = []
-        if let distrito = filtroDistritoTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !distrito.isEmpty,
-           let distritoCodificado = distrito.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
-            queryItems.append("distrito=\(distritoCodificado)")
-        }
-        if let servicio = servicioSeleccionado {
-            queryItems.append("servicio=\(servicio.rawValue)")
-        }
-
-        let endpoint = queryItems.isEmpty ? "/sitters" : "/sitters?\(queryItems.joined(separator: "&"))"
-
         Task {
             do {
-                let lista: [CuidadorDetalle] = try await APIClient.shared.solicitar(endpoint: endpoint)
+                let lista: [CuidadorDetalle] = try await APIClient.shared.solicitar(endpoint: "/sitters")
                 await MainActor.run {
-                    self.cuidadores = lista
-                    self.estadoVacioLabel.isHidden = !lista.isEmpty
-                    self.tablaCuidadores.reloadData()
+                    self.cuidadoresTodos = lista
+                    self.aplicarFiltrosLocales()
                     self.refreshControl.endRefreshing()
                 }
             } catch {
@@ -135,24 +134,58 @@ final class ExplorarCuidadoresViewController: UIViewController {
         }
     }
 
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
+    private func normalizarTexto(_ texto: String) -> String {
+        return texto
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_PE"))
+    }
+
+    @objc private func aplicarFiltrosLocales() {
+        let busquedaNormalizada = normalizarTexto(filtroDistritoTextField.text ?? "")
+
+        cuidadoresFiltrados = cuidadoresTodos.filter { cuidador in
+            let coincideServicio: Bool
+            if let servicio = servicioSeleccionado {
+                coincideServicio = cuidador.serviciosOfrecidos.contains(servicio.rawValue)
+            } else {
+                coincideServicio = true
+            }
+
+            let coincideDistrito: Bool
+            if busquedaNormalizada.isEmpty {
+                coincideDistrito = true
+            } else {
+                let distritoCuidador = normalizarTexto(cuidador.distrito ?? "")
+                coincideDistrito = distritoCuidador.contains(busquedaNormalizada)
+            }
+
+            return coincideServicio && coincideDistrito
+        }
+
+        estadoVacioLabel.isHidden = !cuidadoresFiltrados.isEmpty
+        tablaCuidadores.reloadData()
     }
 }
 
-// MARK: - UITextFieldDelegate
+// MARK: - UITextFieldDelegate (Bloqueo de Números)
 
 extension ExplorarCuidadoresViewController: UITextFieldDelegate {
+    func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+        if string.isEmpty { return true }
+        if string.rangeOfCharacter(from: .decimalDigits) != nil {
+            return false
+        }
+        return true
+    }
+
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         textField.resignFirstResponder()
-        cargarCuidadores()
+        aplicarFiltrosLocales()
         return true
     }
 
     func textFieldShouldClear(_ textField: UITextField) -> Bool {
-        DispatchQueue.main.async { self.cargarCuidadores() }
+        DispatchQueue.main.async { self.aplicarFiltrosLocales() }
         return true
     }
 }
@@ -161,20 +194,20 @@ extension ExplorarCuidadoresViewController: UITextFieldDelegate {
 
 extension ExplorarCuidadoresViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return cuidadores.count
+        return cuidadoresFiltrados.count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         guard let celda = tableView.dequeueReusableCell(withIdentifier: CuidadorCelda.identificador, for: indexPath) as? CuidadorCelda else {
             return UITableViewCell()
         }
-        celda.configurar(con: cuidadores[indexPath.row])
+        celda.configurar(con: cuidadoresFiltrados[indexPath.row])
         return celda
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        let cuidador = cuidadores[indexPath.row]
+        let cuidador = cuidadoresFiltrados[indexPath.row]
         let modalVC = SolicitarServicioViewController(cuidador: cuidador)
         let nav = UINavigationController(rootViewController: modalVC)
         present(nav, animated: true)
@@ -258,7 +291,7 @@ private final class CuidadorCelda: UITableViewCell {
         let distrito = cuidador.distrito ?? "Lima"
         let calificacion = cuidador.calificacionPromedio ?? 5.0
         let resenas = cuidador.totalResenas ?? 0
-        detallesLabel.text = "📍 \(distrito) • ⭐️ \(String(format: "%.1f", calificacion)) (\(resenas)) • \(cuidador.anosExperiencia) años exp."
+        detallesLabel.text = "\(distrito) • \(String(format: "%.1f", calificacion)) (\(resenas)) • \(cuidador.anosExperiencia) años exp."
 
         let serviciosTexto = cuidador.serviciosOfrecidos
             .map { $0.replacingOccurrences(of: "_", with: " ").capitalized }
@@ -266,5 +299,4 @@ private final class CuidadorCelda: UITableViewCell {
         serviciosLabel.text = "Servicios: \(serviciosTexto.isEmpty ? "General" : serviciosTexto)"
         bioLabel.text = (cuidador.biografia?.isEmpty == false) ? cuidador.biografia : "Sin descripción adicional."
     }
-
 }

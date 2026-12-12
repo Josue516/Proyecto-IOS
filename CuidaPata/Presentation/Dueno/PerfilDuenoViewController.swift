@@ -4,12 +4,6 @@ final class PerfilDuenoViewController: UIViewController {
 
     private var resumenActual: ResumenPerfil?
 
-    private let distritosLima = [
-        "Miraflores", "San Isidro", "Santiago de Surco", "San Borja",
-        "La Molina", "Barranco", "Magdalena del Mar", "Jesús María",
-        "Lince", "Pueblo Libre", "San Miguel", "Los Olivos",
-        "San Martín de Porres", "Chorrillos", "Otro distrito"
-    ]
     private var distritoSeleccionado: String = "Miraflores"
 
     // MARK: - Elementos UI
@@ -26,7 +20,9 @@ final class PerfilDuenoViewController: UIViewController {
 
     private lazy var selectorDistritoButton: UIButton = {
         var config = UIButton.Configuration.tinted()
-        config.title = "📍 Distrito: Miraflores ▾"
+        config.title = "Distrito: Miraflores ▾"
+        config.image = UIImage(systemName: "mappin.and.ellipse")
+        config.imagePadding = 6
         config.baseForegroundColor = .label
         config.baseBackgroundColor = .systemBackground
         config.cornerStyle = .medium
@@ -52,7 +48,7 @@ final class PerfilDuenoViewController: UIViewController {
     private let botonGuardarDatos: UIButton = {
         var config = UIButton.Configuration.filled()
         config.title = "Guardar Distrito"
-        config.baseBackgroundColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0) // #2E9E6B
+        config.baseBackgroundColor = .cuidaPataVerde // #2E9E6B
         config.cornerStyle = .medium
         config.buttonSize = .large
         return UIButton(configuration: config)
@@ -93,19 +89,14 @@ final class PerfilDuenoViewController: UIViewController {
     }
 
     private func configurarMenuDistritos() {
-        let acciones = distritosLima.map { distrito in
-            UIAction(title: distrito, state: (distrito == distritoSeleccionado) ? .on : .off) { [weak self] _ in
-                guard let self = self else { return }
-                self.distritoSeleccionado = distrito
-                self.selectorDistritoButton.configuration?.title = "📍 Distrito: \(distrito) ▾"
-                self.otroDistritoTextField.isHidden = (distrito != "Otro distrito")
-                if distrito != "Otro distrito" {
-                    self.otroDistritoTextField.text = ""
-                }
-                self.configurarMenuDistritos()
-            }
+        selectorDistritoButton.menu = DistritoHelper.construirMenu(seleccionado: distritoSeleccionado) { [weak self] distrito in
+            guard let self else { return }
+            self.distritoSeleccionado = distrito
+            self.selectorDistritoButton.configuration?.title = "Distrito: \(distrito) ▾"
+            self.otroDistritoTextField.isHidden = (distrito != "Otro distrito")
+            if distrito != "Otro distrito" { self.otroDistritoTextField.text = "" }
+            self.configurarMenuDistritos()
         }
-        selectorDistritoButton.menu = UIMenu(title: "Selecciona tu distrito", children: acciones)
     }
 
     private func configurarInterfaz() {
@@ -166,13 +157,13 @@ final class PerfilDuenoViewController: UIViewController {
                     self.renderizarResumen(resumen)
 
                     let distritoActual = resumen.usuario.distrito ?? "Miraflores"
-                    if self.distritosLima.contains(distritoActual) {
+                    if DistritoHelper.esPredefinido(distritoActual) {
                         self.distritoSeleccionado = distritoActual
-                        self.selectorDistritoButton.configuration?.title = "📍 Distrito: \(distritoActual) ▾"
+            self.selectorDistritoButton.configuration?.title = "Distrito: \(distritoActual) ▾"
                         self.otroDistritoTextField.isHidden = true
                     } else {
                         self.distritoSeleccionado = "Otro distrito"
-                        self.selectorDistritoButton.configuration?.title = "📍 Distrito: Otro distrito ▾"
+                        self.selectorDistritoButton.configuration?.title = "Distrito: Otro distrito ▾"
                         self.otroDistritoTextField.isHidden = false
                         self.otroDistritoTextField.text = distritoActual
                     }
@@ -188,14 +179,14 @@ final class PerfilDuenoViewController: UIViewController {
 
     private func renderizarResumen(_ resumen: ResumenPerfil) {
         tarjetaInfoLabel.text = """
-        👤 \(resumen.usuario.nombreCompleto)
-        📧 \(resumen.usuario.correo)
-        📍 Distrito actual: \(resumen.usuario.distrito ?? "No definido")
+        \(resumen.usuario.nombreCompleto)
+        \(resumen.usuario.correo)
+        Distrito: \(resumen.usuario.distrito ?? "No definido")
 
-        📊 Resumen de Actividad
+        Resumen de Actividad
         • Servicios completados: \(resumen.cantidadCompletados)
         • Inversión acumulada: S/ \(String(format: "%.2f", resumen.montoTotal))
-        • Calificación: ⭐️ \(String(format: "%.1f", resumen.calificacionPromedio)) (\(resumen.totalResenas) reseñas)
+        • Calificación: \(String(format: "%.1f", resumen.calificacionPromedio)) (\(resumen.totalResenas) reseñas)
         """
     }
 
@@ -259,9 +250,5 @@ final class PerfilDuenoViewController: UIViewController {
         actualizarEstadoMetodoPago()
     }
 
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
-    }
+
 }

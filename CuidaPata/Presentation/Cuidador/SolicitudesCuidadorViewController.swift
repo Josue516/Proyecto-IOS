@@ -89,11 +89,7 @@ final class SolicitudesCuidadorViewController: UIViewController {
     }
 
 
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
-    }
+
 }
 
 extension SolicitudesCuidadorViewController: UITableViewDataSource, UITableViewDelegate {
@@ -142,7 +138,7 @@ private final class SolicitudCuidadorCelda: UITableViewCell {
         subtituloLabel.numberOfLines = 2
 
         gananciaLabel.font = .systemFont(ofSize: 13, weight: .semibold)
-        gananciaLabel.textColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0) // #2E9E6B
+        gananciaLabel.textColor = .cuidaPataVerde // #2E9E6B
 
         let filaTop = UIStackView(arrangedSubviews: [tituloLabel, estadoLabel])
         filaTop.axis = .horizontal
@@ -165,7 +161,7 @@ private final class SolicitudCuidadorCelda: UITableViewCell {
 
     func configurar(con s: SolicitudServicio) {
         let servicioTitulo = TipoServicio(rawValue: s.tipoServicio)?.tituloMostrar ?? s.tipoServicio.capitalized
-        tituloLabel.text = "🐶 \(s.nombreMascota ?? "Perro") • \(servicioTitulo)"
+        tituloLabel.text = "\(s.nombreMascota ?? "Perro") • \(servicioTitulo)"
 
         estadoLabel.text = s.estado.tituloMostrar
         switch s.estado {
@@ -176,7 +172,7 @@ private final class SolicitudCuidadorCelda: UITableViewCell {
         }
 
         let fecha = s.fechaProgramada ?? "Por definir"
-        subtituloLabel.text = "Dueño: \(s.nombreDueno ?? "-")\n📅 \(fecha) (\(s.horas)h)"
+        subtituloLabel.text = "Dueño: \(s.nombreDueno ?? "-")\n\(fecha) (\(s.horas)h)"
 
         let ganancia = s.gananciaCuidador ?? (s.subtotal * 0.85)
         let estadoPago = s.estadoPago ?? (s.estaPagado ? .liberado : .reembolsado)

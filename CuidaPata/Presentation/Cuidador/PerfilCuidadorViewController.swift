@@ -44,16 +44,16 @@ final class PerfilCuidadorViewController: UIViewController {
                     let tarifaTxt = String(format: "S/ %.2f/h", resumen.perfilCuidador?.tarifaHora ?? 0.0)
 
                     self.tarjetaResumenLabel.text = """
-                    🧑‍⚕️ \(resumen.usuario.nombreCompleto)
-                    📧 \(resumen.usuario.correo)
-                    📍 Distrito activo: \(resumen.perfilCuidador?.distrito ?? resumen.usuario.distrito ?? "Lima")
+                    \(resumen.usuario.nombreCompleto)
+                    \(resumen.usuario.correo)
+                    Distrito: \(resumen.perfilCuidador?.distrito ?? resumen.usuario.distrito ?? "Lima")
 
-                    💼 Resumen Profesional
+                    Resumen Profesional
                     • Modalidades activas: \(serviciosTxt)
                     • Tarifa publicada: \(tarifaTxt)
-                    • Calificación: ⭐️ \(String(format: "%.1f", resumen.calificacionPromedio)) (\(resumen.totalResenas) reseñas)
+                    • Calificación: \(String(format: "%.1f", resumen.calificacionPromedio)) (\(resumen.totalResenas) reseñas)
 
-                    💰 Balance de Ganancias
+                    Balance de Ganancias
                     • Servicios completados: \(resumen.cantidadCompletados)
                     • Ganancias liberadas (85 %): S/ \(String(format: "%.2f", resumen.montoTotal))
                     """

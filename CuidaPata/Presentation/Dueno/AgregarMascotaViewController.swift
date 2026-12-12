@@ -65,8 +65,8 @@ final class AgregarMascotaViewController: UIViewController {
 
     private let botonGuardar: UIButton = {
         var config = UIButton.Configuration.filled()
-        config.title = "Guardar Perro"
-        config.baseBackgroundColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0) // #2E9E6B
+        config.title = "Guardar Mascota"
+        config.baseBackgroundColor = .cuidaPataVerde // #2E9E6B
         config.cornerStyle = .medium
         config.buttonSize = .large
         return UIButton(configuration: config)
@@ -79,9 +79,9 @@ final class AgregarMascotaViewController: UIViewController {
         view.backgroundColor = .systemBackground
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Cancelar", style: .plain, target: self, action: #selector(cerrar))
 
-        configurarMenuRazas()
         configurarInterfaz()
         configurarModoEdicionSiAplica()
+        configurarMenuRazas()
         actualizarGuiaTamano()
     }
 
@@ -126,11 +126,10 @@ final class AgregarMascotaViewController: UIViewController {
         selectorTamanoSegment.addTarget(self, action: #selector(actualizarGuiaTamano), for: .valueChanged)
 
         [
-            crearEtiqueta("Identificación del Perro"),
+            crearEtiqueta("Datos de la Mascota (*)"),
             nombreTextField,
             selectorRazaButton,
             otraRazaTextField,
-            crearEtiqueta("Datos Variables (*)"),
             edadTextField,
             crearEtiqueta("Tamaño y Rango de Peso (*)"),
             selectorTamanoSegment,
@@ -148,25 +147,28 @@ final class AgregarMascotaViewController: UIViewController {
 
     private func configurarModoEdicionSiAplica() {
         guard let mascota = mascotaAEditar else {
-            title = "Registrar Perro"
-            botonGuardar.configuration?.title = "Guardar Perro"
+            title = "Registrar Mascota"
+            botonGuardar.configuration?.title = "Guardar Mascota"
             return
         }
 
-        title = "Editar a \(mascota.nombre)"
+        title = "Editar Mascota"
         botonGuardar.configuration?.title = "Guardar Cambios"
 
-        // Identidad bloqueada en edición (nombre y raza no cambian)
         nombreTextField.text = mascota.nombre
-        nombreTextField.isEnabled = false
-        nombreTextField.backgroundColor = .secondarySystemBackground
-        nombreTextField.textColor = .secondaryLabel
 
-        let razaActual = mascota.raza ?? "Mestizo"
-        selectorRazaButton.configuration?.title = "Raza: \(razaActual) (No editable)"
-        selectorRazaButton.isEnabled = false
+        let razaActual = (mascota.raza?.isEmpty == false) ? mascota.raza! : "Mestizo"
+        if razasPerro.contains(razaActual) && razaActual != "Otra raza" {
+            razaSeleccionada = razaActual
+            selectorRazaButton.configuration?.title = "Raza: \(razaActual) ▾"
+            otraRazaTextField.isHidden = true
+        } else {
+            razaSeleccionada = "Otra raza"
+            selectorRazaButton.configuration?.title = "Raza: Otra raza ▾"
+            otraRazaTextField.isHidden = false
+            otraRazaTextField.text = razaActual
+        }
 
-        // Campos editables
         edadTextField.text = "\(mascota.edad ?? 1)"
 
         if let tamano = TamanoMascota(rawValue: mascota.tamano ?? "mediano"),
@@ -183,15 +185,15 @@ final class AgregarMascotaViewController: UIViewController {
         let detalleSeleccion: String
         switch seleccion {
         case .pequeno:
-            detalleSeleccion = "Seleccionado → Pequeño (1 a 10 kg): ideal para razas mini o toy como Chihuahua, Shih Tzu, Pug o Poodle Toy."
+            detalleSeleccion = "Seleccionado: Pequeño (1 a 10 kg) - ideal para Chihuahua, Shih Tzu, Pug o Poodle Toy."
         case .mediano:
-            detalleSeleccion = "Seleccionado → Mediano (11 a 25 kg): ideal para Beagle, Cocker Spaniel, Bulldog Francés o mestizos medianos."
+            detalleSeleccion = "Seleccionado: Mediano (11 a 25 kg) - ideal para Beagle, Cocker Spaniel, Bulldog Francés o mestizos medianos."
         case .grande:
-            detalleSeleccion = "Seleccionado → Grande (Más de 25 kg): ideal para Labrador, Golden Retriever, Pastor Alemán o Husky."
+            detalleSeleccion = "Seleccionado: Grande (Más de 25 kg) - ideal para Labrador, Golden Retriever, Pastor Alemán o Husky."
         }
 
         guiaTamanoLabel.text = """
-        📏 Referencia: Pequeño (1–10 kg) • Mediano (11–25 kg) • Grande (+25 kg)
+        Referencia: Pequeño (1-10 kg) • Mediano (11-25 kg) • Grande (+25 kg)
         \(detalleSeleccion)
         """
     }
@@ -217,6 +219,24 @@ final class AgregarMascotaViewController: UIViewController {
     // MARK: - Validación y Guardado (POST o PUT)
 
     @objc private func validarYGuardar() {
+        let nombre = nombreTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !nombre.isEmpty else {
+            mostrarAlerta(titulo: "Nombre requerido", mensaje: "Ingresa el nombre de tu perro.")
+            return
+        }
+
+        let razaFinal: String
+        if razaSeleccionada == "Otra raza" {
+            let personalizada = otraRazaTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !personalizada.isEmpty else {
+                mostrarAlerta(titulo: "Raza requerida", mensaje: "Escribe el nombre de la raza.")
+                return
+            }
+            razaFinal = personalizada
+        } else {
+            razaFinal = razaSeleccionada
+        }
+
         guard let edadTexto = edadTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines),
               let edad = Int(edadTexto), edad >= 0 && edad <= 25 else {
             mostrarAlerta(titulo: "Edad inválida", mensaje: "Ingresa una edad válida para un perro (entre 0 y 25 años).")
@@ -226,14 +246,17 @@ final class AgregarMascotaViewController: UIViewController {
         let tamanoSeleccionado = TamanoMascota.allCases[selectorTamanoSegment.selectedSegmentIndex]
         let necesidades = necesidadesTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
+        botonGuardar.isEnabled = false
+
         // Modo Edición (PUT /api/pets/:id)
         if let mascotaExistente = mascotaAEditar {
             let payloadEdicion = SolicitudActualizarMascota(
+                nombre: nombre,
+                raza: razaFinal,
                 edad: edad,
                 tamano: tamanoSeleccionado.rawValue,
                 necesidadesEspeciales: necesidades
             )
-            botonGuardar.isEnabled = false
 
             Task {
                 do {
@@ -257,24 +280,6 @@ final class AgregarMascotaViewController: UIViewController {
         }
 
         // Modo Registro Nuevo (POST /api/pets)
-        let nombre = nombreTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !nombre.isEmpty else {
-            mostrarAlerta(titulo: "Nombre requerido", mensaje: "Ingresa el nombre de tu perro.")
-            return
-        }
-
-        let razaFinal: String
-        if razaSeleccionada == "Otra raza" {
-            let personalizada = otraRazaTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            guard !personalizada.isEmpty else {
-                mostrarAlerta(titulo: "Raza requerida", mensaje: "Escribe el nombre de la raza.")
-                return
-            }
-            razaFinal = personalizada
-        } else {
-            razaFinal = razaSeleccionada
-        }
-
         let payloadNuevo = SolicitudCrearMascota(
             nombre: nombre,
             especie: "Perro",
@@ -283,8 +288,6 @@ final class AgregarMascotaViewController: UIViewController {
             tamano: tamanoSeleccionado.rawValue,
             necesidadesEspeciales: necesidades
         )
-
-        botonGuardar.isEnabled = false
 
         Task {
             do {
@@ -308,12 +311,6 @@ final class AgregarMascotaViewController: UIViewController {
 
     @objc private func cerrar() {
         dismiss(animated: true)
-    }
-
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
     }
 }
 

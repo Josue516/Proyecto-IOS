@@ -82,11 +82,7 @@ final class MisSolicitudesViewController: UIViewController {
         }
     }
 
-    private func mostrarAlerta(titulo: String, mensaje: String) {
-        let alerta = UIAlertController(title: titulo, message: mensaje, preferredStyle: .alert)
-        alerta.addAction(UIAlertAction(title: "Aceptar", style: .default))
-        present(alerta, animated: true)
-    }
+
 }
 
 extension MisSolicitudesViewController: UITableViewDataSource, UITableViewDelegate {
@@ -135,7 +131,7 @@ private final class SolicitudDuenoCelda: UITableViewCell {
         subtituloLabel.numberOfLines = 2
 
         actualizacionLabel.font = .italicSystemFont(ofSize: 12)
-        actualizacionLabel.textColor = UIColor(red: 0.18, green: 0.62, blue: 0.42, alpha: 1.0)
+        actualizacionLabel.textColor = .cuidaPataVerde
         actualizacionLabel.numberOfLines = 2
 
         let filaTop = UIStackView(arrangedSubviews: [tituloLabel, estadoLabel])
@@ -159,30 +155,30 @@ private final class SolicitudDuenoCelda: UITableViewCell {
 
     func configurar(con s: SolicitudServicio) {
         let servicioTitulo = TipoServicio(rawValue: s.tipoServicio)?.tituloMostrar ?? s.tipoServicio.capitalized
-        tituloLabel.text = "🐶 \(s.nombreMascota ?? "Perro") • \(servicioTitulo)"
+        tituloLabel.text = "\(s.nombreMascota ?? "Perro") • \(servicioTitulo)"
 
         let estadoPagoActual = s.estadoPago ?? (s.estaPagado ? .liberado : .reembolsado)
         let badgePago: String
         switch estadoPagoActual {
         case .retenido:
-            badgePago = "🔒 Retenido"
+            badgePago = "Retenido"
             estadoLabel.textColor = .systemOrange
         case .liberado:
-            badgePago = "✅ Liberado"
+            badgePago = "Liberado"
             estadoLabel.textColor = .systemGreen
         case .reembolsado:
-            badgePago = "↩️ Reembolsado"
+            badgePago = "Reembolsado"
             estadoLabel.textColor = .systemBlue
         }
 
         estadoLabel.text = "\(s.estado.tituloMostrar) • \(badgePago)"
 
         let fecha = s.fechaProgramada ?? "Por definir"
-        subtituloLabel.text = "Cuidador: \(s.nombreCuidador ?? "-")\n📅 \(fecha) (\(s.horas)h) • S/ \(String(format: "%.2f", s.subtotal))"
+        subtituloLabel.text = "Cuidador: \(s.nombreCuidador ?? "-")\n\(fecha) (\(s.horas)h) • S/ \(String(format: "%.2f", s.subtotal))"
 
         if let act = s.ultimaActualizacionTexto, !act.isEmpty {
             actualizacionLabel.isHidden = false
-            actualizacionLabel.text = "💬 Último reporte: \"\(act)\""
+            actualizacionLabel.text = "Último reporte: \"\(act)\""
         } else {
             actualizacionLabel.isHidden = true
         }

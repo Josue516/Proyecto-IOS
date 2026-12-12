@@ -68,3 +68,32 @@ struct RespuestaCalificacion: Codable {
     let calificado: Bool
     let estrellas: Int
 }
+
+extension SolicitudServicio {
+    /// Devuelve una copia del struct actualizando solo los campos de estado de la respuesta.
+    func aplicando(_ respuesta: RespuestaEstadoSolicitud) -> SolicitudServicio {
+        SolicitudServicio(
+            id: id,
+            duenoId: duenoId,
+            cuidadorId: cuidadorId,
+            mascotaId: mascotaId,
+            nombreDueno: nombreDueno,
+            nombreCuidador: nombreCuidador,
+            nombreMascota: nombreMascota,
+            especieMascota: especieMascota,
+            tipoServicio: tipoServicio,
+            fechaProgramada: fechaProgramada,
+            fechaProgramadaISO: fechaProgramadaISO,
+            horas: horas,
+            tarifaHora: tarifaHora,
+            subtotal: subtotal,
+            comisionPlataforma: comisionPlataforma,
+            gananciaCuidador: gananciaCuidador,
+            estado: respuesta.estado,
+            estaPagado: respuesta.estaPagado ?? estaPagado,
+            estadoPago: respuesta.estadoPago ?? estadoPago,
+            notas: notas,
+            ultimaActualizacionTexto: ultimaActualizacionTexto
+        )
+    }
+}
