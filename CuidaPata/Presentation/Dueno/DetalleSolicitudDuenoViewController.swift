@@ -154,25 +154,15 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
     // MARK: - Calificar Servicio
 
     @objc private func mostrarModalCalificar() {
-        let alerta = UIAlertController(title: "Calificar Servicio", message: "Elige una puntuación del 1 al 5", preferredStyle: .alert)
-        alerta.addTextField {
-            $0.placeholder = "Estrellas (1 a 5)"
-            $0.keyboardType = .numberPad
-            $0.text = "5"
+        let modal = CalificacionViewController(
+            titulo: "Calificar al Cuidador",
+            subtitulo: "¿Cómo fue el servicio con \(solicitud.nombreCuidador ?? "tu cuidador")?",
+            placeholderComentario: "Cuéntanos cómo fue tu experiencia con el cuidador"
+        )
+        modal.alEnviar = { [weak self] estrellas, comentario in
+            self?.enviarCalificacion(estrellas: estrellas, comentario: comentario)
         }
-        alerta.addTextField { $0.placeholder = "Comentario sobre el cuidador (opcional)" }
-
-        alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-        alerta.addAction(UIAlertAction(title: "Enviar Calificación", style: .default) { [weak self] _ in
-            guard let self = self,
-                  let estrellas = Int(alerta.textFields?[0].text ?? "5"), (1...5).contains(estrellas) else {
-                self?.mostrarAlerta(titulo: "Valor inválido", mensaje: "Ingresa un número entre 1 y 5.")
-                return
-            }
-            let comentario = alerta.textFields?[1].text ?? ""
-            self.enviarCalificacion(estrellas: estrellas, comentario: comentario)
-        })
-        present(alerta, animated: true)
+        present(modal, animated: true)
     }
 
     private func enviarCalificacion(estrellas: Int, comentario: String) {
@@ -199,16 +189,27 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
     // MARK: - Cancelar Solicitud (Reembolso Automático)
 
     @objc private func confirmarCancelacion() {
-        let alerta = UIAlertController(
-            title: "¿Cancelar solicitud?",
-            message: "Tu pago retenido de S/ \(String(format: "%.2f", solicitud.subtotal)) será reembolsado automáticamente.",
-            preferredStyle: .alert
+        let modal = ConfirmacionViewController(
+            icono: "arrow.uturn.left.circle.fill",
+            titulo: "¿Cancelar solicitud?",
+            mensaje: "Tu pago retenido será reembolsado automáticamente.",
+            montoTitulo: "Monto a reembolsar",
+            monto: solicitud.subtotal,
+            detalles: [
+                .init(icono: "arrow.uturn.left.circle.fill", titulo: "Reembolso automático",
+                      valor: "El monto vuelve a tu método de pago."),
+                .init(icono: "xmark.circle.fill", titulo: "Solicitud cancelada",
+                      valor: "El cuidador ya no recibirá esta reserva.")
+            ],
+            colorTema: .cpDurazno,
+            textoConfirmar: "Sí, cancelar",
+            colorConfirmar: .cpDurazno,
+            textoCancelar: "No, volver"
         )
-        alerta.addAction(UIAlertAction(title: "No", style: .cancel))
-        alerta.addAction(UIAlertAction(title: "Sí, cancelar", style: .destructive) { [weak self] _ in
+        modal.alConfirmar = { [weak self] in
             self?.cancelarEnServidor()
-        })
-        present(alerta, animated: true)
+        }
+        present(modal, animated: true)
     }
 
     private func cancelarEnServidor() {

@@ -246,34 +246,17 @@ final class SolicitarServicioViewController: UIViewController {
     }
 
     private func mostrarFormularioMetodoPago(usuarioId: Int, total: Double) {
-        let alerta = UIAlertController(
-            title: "Método de Pago en Garantía",
-            message: String(format: "Monto a retener: S/ %.2f. Se guardará este método para tus próximas reservas.", total),
-            preferredStyle: .alert
-        )
-        alerta.addTextField { $0.placeholder = "Titular (ej. Josué Medina)" }
-        alerta.addTextField {
-            $0.placeholder = "Últimos 4 dígitos tarjeta o N° Yape"
-            $0.keyboardType = .numberPad
-        }
-
-        alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-        alerta.addAction(UIAlertAction(title: "Guardar y Solicitar", style: .default) { [weak self] _ in
-            let titular = alerta.textFields?[0].text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "Usuario CuidaPata"
-            let numero = alerta.textFields?[1].text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "4242"
-            let sufijo = String(numero.suffix(4))
-            let etiqueta = numero.count >= 9 ? "Yape • \(numero)" : "Tarjeta •••• \(sufijo.isEmpty ? "4242" : sufijo)"
-            let tipo = numero.count >= 9 ? "billetera" : "tarjeta"
-
+        let modal = PagoGarantiaViewController(total: total)
+        modal.alConfirmar = { [weak self] tipo, etiqueta, titular in
             CoreDataStack.shared.guardarMetodoPago(
                 usuarioId: usuarioId,
                 tipoMetodo: tipo,
                 etiquetaMostrar: etiqueta,
-                titular: titular.isEmpty ? "Usuario CuidaPata" : titular
+                titular: titular
             )
             self?.ejecutarCreacionSolicitud()
-        })
-        present(alerta, animated: true)
+        }
+        present(modal, animated: true)
     }
 
     private func ejecutarCreacionSolicitud() {

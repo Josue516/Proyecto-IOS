@@ -14,7 +14,7 @@ final class LoginViewController: UIViewController {
 
     private let logoImageView: UIImageView = {
         let iv = UIImageView(image: UIImage(systemName: "pawprint.fill"))
-        iv.tintColor = .systemTeal
+        iv.tintColor = .cpAzul
         iv.contentMode = .scaleAspectFit
         iv.heightAnchor.constraint(equalToConstant: 44).isActive = true
         return iv
@@ -23,9 +23,10 @@ final class LoginViewController: UIViewController {
     private let logoLabel: UILabel = {
         let label = UILabel()
         label.text = "CuidaPata"
-        label.font = .systemFont(ofSize: 32, weight: .bold)
-        label.textColor = .systemTeal
+        label.font = .cp(.largeTitle, .bold)
+        label.textColor = .cpAzul
         label.textAlignment = .center
+        label.adjustsFontForContentSizeCategory = true
         return label
     }()
 
@@ -38,9 +39,7 @@ final class LoginViewController: UIViewController {
     }()
 
     private let subtituloLabel: UILabel = {
-        let label = UILabel()
-        label.text = "Cuidado y paseo de mascotas en Perú"
-        label.font = .systemFont(ofSize: 15, weight: .medium)
+        let label = EstiloCP.etiqueta("Cuidado y paseo de mascotas en Perú", .subheadline, .medium)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
         return label
@@ -49,27 +48,53 @@ final class LoginViewController: UIViewController {
     private let selectorModoSegment: UISegmentedControl = {
         let sc = UISegmentedControl(items: ["Iniciar Sesión", "Registrarse"])
         sc.selectedSegmentIndex = 0
+        sc.selectedSegmentTintColor = .cpAzul
+        sc.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        sc.setTitleTextAttributes([.foregroundColor: UIColor.cpTinta], for: .normal)
         return sc
     }()
 
-    private let nombreTextField = LoginViewController.crearCampoTexto(placeholder: "Nombre completo")
-    private let telefonoTextField = LoginViewController.crearCampoTexto(placeholder: "Teléfono (ej. 999888777)", teclado: .phonePad)
-    private let distritoTextField = LoginViewController.crearCampoTexto(placeholder: "Distrito en Lima (ej. Miraflores)")
+    private let bienvenidaLabel = EstiloCP.etiqueta("Bienvenido de nuevo", .title2, .bold)
+    private let descripcionLabel = EstiloCP.etiqueta("Ingresa con tu correo y contraseña.", .subheadline)
+
+    // Campos con label, icono y validación (regex)
+    private let nombreCampo = CampoFormularioCP(titulo: "Nombre completo", placeholder: "Ej. Gerald Gutierrez",
+                                                regla: .nombre, icono: "person.fill")
+    private let telefonoCampo = CampoFormularioCP(titulo: "Teléfono", placeholder: "Ej. 999888777",
+                                                  regla: .telefono, icono: "phone.fill", teclado: .numberPad)
+    private let distritoCampo = CampoFormularioCP(titulo: "Distrito en Lima", placeholder: "Ej. Miraflores",
+                                                  regla: .distrito, icono: "mappin.and.ellipse")
+    private let correoCampo = CampoFormularioCP(titulo: "Correo electrónico", placeholder: "nombre@correo.com",
+                                                regla: .correo, icono: "envelope.fill", teclado: .emailAddress)
+    private let contrasenaCampo = CampoFormularioCP(titulo: "Contraseña", placeholder: "Mínimo 6 caracteres",
+                                                    regla: .contrasena, icono: "lock.fill", esSegura: true)
 
     private let selectorRolSegment: UISegmentedControl = {
         let sc = UISegmentedControl(items: ["Soy Dueño", "Soy Cuidador"])
         sc.selectedSegmentIndex = 0
+        sc.selectedSegmentTintColor = .cpAzul
+        sc.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        sc.setTitleTextAttributes([.foregroundColor: UIColor.cpTinta], for: .normal)
         return sc
     }()
 
-    private let correoTextField = LoginViewController.crearCampoTexto(placeholder: "Correo electrónico", teclado: .emailAddress)
-    private let contrasenaTextField = LoginViewController.crearCampoTexto(placeholder: "Contraseña (mín. 6 caracteres)", esSegura: true)
+    private lazy var rolStack: UIStackView = {
+        let st = UIStackView(arrangedSubviews: [EstiloCP.etiqueta("Tipo de cuenta", .footnote, .semibold), selectorRolSegment])
+        st.axis = .vertical
+        st.spacing = 6
+        return st
+    }()
+
+    private lazy var formularioCard: UIStackView = {
+        let card = EstiloCP.tarjeta([nombreCampo, telefonoCampo, distritoCampo, rolStack, correoCampo, contrasenaCampo])
+        card.spacing = 14
+        return card
+    }()
 
     private let botonPrincipal: UIButton = {
         var config = UIButton.Configuration.filled()
         config.title = "Ingresar"
-        config.baseBackgroundColor = .systemTeal
-        config.cornerStyle = .medium
+        EstiloCP.estilizar(&config, color: .cpAzul)
         config.buttonSize = .large
         return UIButton(configuration: config)
     }()
@@ -84,13 +109,14 @@ final class LoginViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .cpFondo
         configurarInterfaz()
         actualizarVisibilidadCampos()
     }
 
     private func configurarInterfaz() {
         scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.keyboardDismissMode = .interactive
         view.addSubview(scrollView)
 
         stackView.axis = .vertical
@@ -102,7 +128,8 @@ final class LoginViewController: UIViewController {
             scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            // El contenido sube junto con el teclado para no tapar los campos.
+            scrollView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
 
             stackView.topAnchor.constraint(equalTo: scrollView.topAnchor, constant: 32),
             stackView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
@@ -110,50 +137,71 @@ final class LoginViewController: UIViewController {
             stackView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: -32)
         ])
 
-        [logoStack, subtituloLabel, selectorModoSegment,
-         nombreTextField, telefonoTextField, distritoTextField, selectorRolSegment,
-         correoTextField, contrasenaTextField, botonPrincipal, indicadorCarga].forEach {
+        let encabezado = UIStackView(arrangedSubviews: [bienvenidaLabel, descripcionLabel])
+        encabezado.axis = .vertical
+        encabezado.spacing = 2
+
+        [logoStack, subtituloLabel, selectorModoSegment, encabezado,
+         formularioCard, botonPrincipal, indicadorCarga].forEach {
             stackView.addArrangedSubview($0)
         }
 
         stackView.setCustomSpacing(4, after: logoStack)
         stackView.setCustomSpacing(24, after: subtituloLabel)
+        stackView.setCustomSpacing(20, after: selectorModoSegment)
+        stackView.setCustomSpacing(12, after: encabezado)
+        stackView.setCustomSpacing(20, after: formularioCard)
 
         selectorModoSegment.addTarget(self, action: #selector(cambioModo), for: .valueChanged)
         botonPrincipal.addTarget(self, action: #selector(tocoBotonPrincipal), for: .touchUpInside)
 
         let tapGesto = UITapGestureRecognizer(target: view, action: #selector(UIView.endEditing))
+        tapGesto.cancelsTouchesInView = false
         view.addGestureRecognizer(tapGesto)
     }
 
     @objc private func cambioModo() {
         esModoRegistro = (selectorModoSegment.selectedSegmentIndex == 1)
+        todosLosCampos.forEach { $0.ocultarError() }
         actualizarVisibilidadCampos()
     }
 
+    private var todosLosCampos: [CampoFormularioCP] {
+        [nombreCampo, telefonoCampo, distritoCampo, correoCampo, contrasenaCampo]
+    }
+
     private func actualizarVisibilidadCampos() {
-        nombreTextField.isHidden = !esModoRegistro
-        telefonoTextField.isHidden = !esModoRegistro
-        distritoTextField.isHidden = !esModoRegistro
-        selectorRolSegment.isHidden = !esModoRegistro
+        nombreCampo.isHidden = !esModoRegistro
+        telefonoCampo.isHidden = !esModoRegistro
+        distritoCampo.isHidden = !esModoRegistro
+        rolStack.isHidden = !esModoRegistro
         botonPrincipal.configuration?.title = esModoRegistro ? "Crear Cuenta" : "Ingresar"
+        bienvenidaLabel.text = esModoRegistro ? "Crea tu cuenta" : "Bienvenido de nuevo"
+        descripcionLabel.text = esModoRegistro
+            ? "Completa tus datos para empezar a usar CuidaPata."
+            : "Ingresa con tu correo y contraseña."
     }
 
     // MARK: - Lógica de Autenticación
 
     @objc private func tocoBotonPrincipal() {
-        guard let correo = correoTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !correo.isEmpty,
-              let contrasena = contrasenaTextField.text, contrasena.count >= 6 else {
-            mostrarAlerta(titulo: "Datos incompletos", mensaje: "Ingresa un correo válido y una contraseña de al menos 6 caracteres.")
+        view.endEditing(true)
+
+        // Se validan todos los campos visibles para mostrar cada error a la vez.
+        let campos = esModoRegistro
+            ? [nombreCampo, telefonoCampo, distritoCampo, correoCampo, contrasenaCampo]
+            : [correoCampo, contrasenaCampo]
+        let validos = campos.map { $0.validar() }
+        guard !validos.contains(false) else {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
             return
         }
 
-        if esModoRegistro {
-            guard let nombre = nombreTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !nombre.isEmpty else {
-                mostrarAlerta(titulo: "Falta tu nombre", mensaje: "Por favor ingresa tu nombre completo.")
-                return
-            }
-        }
+        let correo = correoCampo.valorLimpio
+        let contrasena = contrasenaCampo.valorLimpio
+        let nombre = nombreCampo.valorLimpio
+        let telefono = telefonoCampo.valorLimpio
+        let distrito = distritoCampo.valorLimpio
 
         alternarCarga(true)
 
@@ -175,10 +223,10 @@ final class LoginViewController: UIViewController {
                 let respuesta = try await APIClient.shared.sincronizarFirebase(
                     firebaseUid: firebaseUid,
                     correo: correo,
-                    nombreCompleto: esModoRegistro ? nombreTextField.text : nil,
+                    nombreCompleto: esModoRegistro ? nombre : nil,
                     rol: rolSeleccionado,
-                    distrito: esModoRegistro ? distritoTextField.text : nil,
-                    telefono: esModoRegistro ? telefonoTextField.text : nil
+                    distrito: esModoRegistro ? distrito : nil,
+                    telefono: esModoRegistro ? telefono : nil
                 )
 
                 CoreDataStack.shared.guardarSesion(token: respuesta.token, usuario: respuesta.usuario)
@@ -199,19 +247,5 @@ final class LoginViewController: UIViewController {
     private func alternarCarga(_ cargando: Bool) {
         botonPrincipal.isEnabled = !cargando
         cargando ? indicadorCarga.startAnimating() : indicadorCarga.stopAnimating()
-    }
-
-
-
-    private static func crearCampoTexto(placeholder: String, teclado: UIKeyboardType = .default, esSegura: Bool = false) -> UITextField {
-        let tf = UITextField()
-        tf.placeholder = placeholder
-        tf.borderStyle = .roundedRect
-        tf.keyboardType = teclado
-        tf.autocapitalizationType = (teclado == .emailAddress || esSegura) ? .none : .words
-        tf.autocorrectionType = .no
-        tf.isSecureTextEntry = esSegura
-        tf.heightAnchor.constraint(equalToConstant: 46).isActive = true
-        return tf
     }
 }
