@@ -8,25 +8,24 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let stackView = UIStackView()
 
-    private let resumenLabel: UILabel = {
-        let l = UILabel()
-        l.numberOfLines = 0
-        l.font = .systemFont(ofSize: 15)
-        return l
+    private let resumenStack: UIStackView = {
+        let st = UIStackView()
+        st.axis = .vertical
+        st.spacing = 12
+        return st
     }()
 
-    private let bitacoraLabel: UILabel = {
-        let l = UILabel()
-        l.numberOfLines = 0
-        l.font = .systemFont(ofSize: 14)
-        l.textColor = .secondaryLabel
-        return l
+    private let bitacoraStack: UIStackView = {
+        let st = UIStackView()
+        st.axis = .vertical
+        st.spacing = 8
+        return st
     }()
 
-    private lazy var botonCalendario = crearBoton(titulo: "Agendar en Calendario", simbolo: "calendar.badge.plus", color: .systemBlue)
-    private lazy var botonNotificacion = crearBoton(titulo: "Recordarme 30 min antes", simbolo: "bell.badge.fill", color: .systemIndigo)
-    private lazy var botonCalificar = crearBoton(titulo: "Calificar al Cuidador", simbolo: "star.fill", color: .systemOrange)
-    private lazy var botonCancelar = crearBoton(titulo: "Cancelar y Reembolsar", simbolo: "arrow.uturn.left.circle.fill", color: .systemRed)
+    private lazy var botonCalendario = crearBoton(titulo: "Agendar en Calendario", simbolo: "calendar.badge.plus", color: .cpCielo)
+    private lazy var botonNotificacion = crearBoton(titulo: "Recordarme 30 min antes", simbolo: "bell.badge.fill", color: .cpLila)
+    private lazy var botonCalificar = crearBoton(titulo: "Calificar al Cuidador", simbolo: "star.fill", color: .cpAzul)
+    private lazy var botonCancelar = crearBoton(titulo: "Cancelar y Reembolsar", simbolo: "arrow.uturn.left.circle.fill", color: .cpDurazno)
 
     init(solicitud: SolicitudServicio) {
         self.solicitud = solicitud
@@ -38,7 +37,7 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Detalle del Servicio"
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .cpFondo
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Cerrar", style: .plain, target: self, action: #selector(cerrar))
 
         configurarInterfaz()
@@ -67,18 +66,13 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
             stackView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: -24)
         ])
 
-        let tituloBitacora = UILabel()
-        tituloBitacora.text = "Actualizaciones del Cuidador"
-        tituloBitacora.font = .systemFont(ofSize: 16, weight: .bold)
-
         [
-            resumenLabel,
+            resumenStack,
             botonCalendario,
             botonNotificacion,
             botonCalificar,
             botonCancelar,
-            tituloBitacora,
-            bitacoraLabel
+            EstiloCP.tarjeta([EstiloCP.etiqueta("Actualizaciones del Cuidador", .headline, .semibold), bitacoraStack])
         ].forEach { stackView.addArrangedSubview($0) }
 
         botonCalendario.addTarget(self, action: #selector(agendarEnCalendario), for: .touchUpInside)
@@ -91,16 +85,19 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
         let servicioTxt = TipoServicio(rawValue: solicitud.tipoServicio)?.tituloMostrar ?? solicitud.tipoServicio
         let estadoPagoActual = solicitud.estadoPago ?? (solicitud.estaPagado ? .liberado : .reembolsado)
 
-        resumenLabel.text = """
-        Estado: \(solicitud.estado.tituloMostrar)
-        Mascota: \(solicitud.nombreMascota ?? "-")
-        Cuidador: \(solicitud.nombreCuidador ?? "-")
-        Servicio: \(servicioTxt) (\(solicitud.horas)h)
-        Fecha: \(solicitud.fechaProgramada ?? "-")
-        Monto: S/ \(String(format: "%.2f", solicitud.subtotal))
-        Estado de pago: \(estadoPagoActual.tituloMostrar)
-        Notas: \(solicitud.notas?.isEmpty == false ? solicitud.notas! : "Ninguna")
-        """
+        EstiloCP.vaciar(resumenStack)
+        [
+            EstiloCP.estado(solicitud.estado, mascota: solicitud.nombreMascota ?? "tu mascota", servicio: servicioTxt),
+            EstiloCP.tarjeta([
+                EstiloCP.filaInfo("person.fill", "Cuidador", solicitud.nombreCuidador ?? "-"),
+                EstiloCP.filaInfo("calendar", "Fecha", "\(solicitud.fechaProgramada ?? "-") (\(solicitud.horas)h)"),
+                EstiloCP.filaInfo("note.text", "Notas", solicitud.notas?.isEmpty == false ? solicitud.notas! : "Ninguna")
+            ]),
+            EstiloCP.tarjeta([
+                EstiloCP.etiqueta(String(format: "S/ %.2f", solicitud.subtotal), .title1, .bold),
+                EstiloCP.etiqueta(estadoPagoActual.tituloMostrar, .subheadline)
+            ], color: .cpMenta)
+        ].forEach { resumenStack.addArrangedSubview($0) }
 
         let activoParaAgenda = (solicitud.estado == .aceptado || solicitud.estado == .enCurso)
         botonCalendario.isHidden = !activoParaAgenda
@@ -117,15 +114,12 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
                     endpoint: "/requests/\(solicitud.id)/updates"
                 )
                 await MainActor.run {
-                    if lista.isEmpty {
-                        self.bitacoraLabel.text = "Aún no hay mensajes de seguimiento para este servicio."
-                    } else {
-                        self.bitacoraLabel.text = lista.map { "• \($0.mensaje)" }.joined(separator: "\n\n")
-                    }
+                    EstiloCP.bitacora(self.bitacoraStack, mensajes: lista.map { $0.mensaje },
+                                      vacio: "Aún no hay mensajes de seguimiento para este servicio.")
                 }
             } catch {
                 await MainActor.run {
-                    self.bitacoraLabel.text = "No se pudo cargar la bitácora."
+                    EstiloCP.bitacora(self.bitacoraStack, mensajes: [], vacio: "No se pudo cargar la bitácora.")
                 }
             }
         }
@@ -250,8 +244,7 @@ final class DetalleSolicitudDuenoViewController: UIViewController {
         config.image = UIImage(systemName: simbolo)
         config.imagePadding = 8
         config.imagePlacement = .leading
-        config.baseBackgroundColor = color
-        config.cornerStyle = .medium
+        EstiloCP.estilizar(&config, color: color)
         config.buttonSize = .large
         return UIButton(configuration: config)
     }

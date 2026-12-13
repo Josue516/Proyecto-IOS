@@ -9,29 +9,28 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let stackView = UIStackView()
 
-    private let resumenLabel: UILabel = {
-        let l = UILabel()
-        l.numberOfLines = 0
-        l.font = .systemFont(ofSize: 15)
-        return l
+    private let resumenStack: UIStackView = {
+        let st = UIStackView()
+        st.axis = .vertical
+        st.spacing = 12
+        return st
     }()
 
-    private let bitacoraLabel: UILabel = {
-        let l = UILabel()
-        l.numberOfLines = 0
-        l.font = .systemFont(ofSize: 14)
-        l.textColor = .secondaryLabel
-        return l
+    private let bitacoraStack: UIStackView = {
+        let st = UIStackView()
+        st.axis = .vertical
+        st.spacing = 8
+        return st
     }()
 
-    private lazy var botonAceptar = crearBoton(titulo: "Aceptar Solicitud", simbolo: "checkmark.circle.fill", color: .cuidaPataVerde)
-    private lazy var botonRechazar = crearBoton(titulo: "Rechazar y Reembolsar", simbolo: "xmark.circle.fill", color: .systemRed)
-    private lazy var botonIniciar = crearBoton(titulo: "Iniciar Servicio", simbolo: "play.circle.fill", color: .systemBlue)
-    private lazy var botonEnviarReporte = crearBoton(titulo: "Enviar Actualización al Dueño", simbolo: "bubble.left.fill", color: .systemIndigo)
-    private lazy var botonCompletar = crearBoton(titulo: "Finalizar y Liberar Pago", simbolo: "flag.checkered.circle.fill", color: .cuidaPataVerde)
-    private lazy var botonCalendario = crearBoton(titulo: "Agendar en mi Calendario", simbolo: "calendar.badge.plus", color: .systemBlue)
-    private lazy var botonNotificacion = crearBoton(titulo: "Recordarme 30 min antes", simbolo: "bell.badge.fill", color: .systemIndigo)
-    private lazy var botonCalificarDueno = crearBoton(titulo: "Calificar al Dueño", simbolo: "star.fill", color: .systemOrange)
+    private lazy var botonAceptar = crearBoton(titulo: "Aceptar Solicitud", simbolo: "checkmark.circle.fill", color: .cpAzul)
+    private lazy var botonRechazar = crearBoton(titulo: "Rechazar y Reembolsar", simbolo: "xmark.circle.fill", color: .cpDurazno)
+    private lazy var botonIniciar = crearBoton(titulo: "Iniciar Servicio", simbolo: "play.circle.fill", color: .cpAzul)
+    private lazy var botonEnviarReporte = crearBoton(titulo: "Enviar Actualización al Dueño", simbolo: "bubble.left.fill", color: .cpAzul)
+    private lazy var botonCompletar = crearBoton(titulo: "Finalizar y Liberar Pago", simbolo: "flag.checkered.circle.fill", color: .cpAzul)
+    private lazy var botonCalendario = crearBoton(titulo: "Agendar en mi Calendario", simbolo: "calendar.badge.plus", color: .cpCielo)
+    private lazy var botonNotificacion = crearBoton(titulo: "Recordarme 30 min antes", simbolo: "bell.badge.fill", color: .cpLila)
+    private lazy var botonCalificarDueno = crearBoton(titulo: "Calificar al Dueño", simbolo: "star.fill", color: .cpAzul)
 
     init(solicitud: SolicitudServicio) {
         self.solicitud = solicitud
@@ -43,7 +42,7 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Gestión del Servicio"
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .cpFondo
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Cerrar", style: .plain, target: self, action: #selector(cerrar))
 
         configurarInterfaz()
@@ -72,12 +71,8 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
             stackView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: -24)
         ])
 
-        let tituloBitacora = UILabel()
-        tituloBitacora.text = "Bitácora de Seguimiento (Solo Texto)"
-        tituloBitacora.font = .systemFont(ofSize: 16, weight: .bold)
-
         [
-            resumenLabel,
+            resumenStack,
             botonAceptar,
             botonRechazar,
             botonIniciar,
@@ -86,8 +81,7 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
             botonEnviarReporte,
             botonCompletar,
             botonCalificarDueno,
-            tituloBitacora,
-            bitacoraLabel
+            EstiloCP.tarjeta([EstiloCP.etiqueta("Bitácora de Seguimiento (Solo Texto)", .headline, .semibold), bitacoraStack])
         ].forEach { stackView.addArrangedSubview($0) }
 
         botonCalendario.addTarget(self, action: #selector(agendarEnCalendario), for: .touchUpInside)
@@ -108,17 +102,20 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
         botonCalendario.isHidden = !activoParaAgenda
         botonNotificacion.isHidden = !activoParaAgenda
 
-        resumenLabel.text = """
-        Estado: \(solicitud.estado.tituloMostrar)
-        Perro: \(solicitud.nombreMascota ?? "-")
-        Dueño: \(solicitud.nombreDueno ?? "-")
-        Servicio: \(servicioTxt) (\(solicitud.horas)h)
-        Fecha programada: \(solicitud.fechaProgramada ?? "-")
-        Total cliente: S/ \(String(format: "%.2f", solicitud.subtotal))
-        Tu ganancia neta (85%): S/ \(String(format: "%.2f", ganancia))
-        Estado de pago: \(estadoPagoActual.tituloMostrar)
-        Indicaciones del dueño: \(solicitud.notas?.isEmpty == false ? solicitud.notas! : "Ninguna")
-        """
+        EstiloCP.vaciar(resumenStack)
+        [
+            EstiloCP.estado(solicitud.estado, mascota: solicitud.nombreMascota ?? "la mascota", servicio: servicioTxt),
+            EstiloCP.tarjeta([
+                EstiloCP.etiqueta("Tu ganancia neta (85%)", .subheadline),
+                EstiloCP.etiqueta(String(format: "S/ %.2f", ganancia), .largeTitle, .bold),
+                EstiloCP.etiqueta("\(String(format: "Total cliente: S/ %.2f", solicitud.subtotal)). \(estadoPagoActual.tituloMostrar).", .footnote)
+            ], color: .cpMenta),
+            EstiloCP.tarjeta([
+                EstiloCP.filaInfo("person.fill", "Dueño", solicitud.nombreDueno ?? "-"),
+                EstiloCP.filaInfo("calendar", "Fecha programada", "\(solicitud.fechaProgramada ?? "-") (\(solicitud.horas)h)"),
+                EstiloCP.filaInfo("note.text", "Indicaciones del dueño", solicitud.notas?.isEmpty == false ? solicitud.notas! : "Ninguna")
+            ])
+        ].forEach { resumenStack.addArrangedSubview($0) }
 
         botonAceptar.isHidden = (solicitud.estado != .pendiente)
         botonRechazar.isHidden = (solicitud.estado != .pendiente)
@@ -135,15 +132,12 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
                     endpoint: "/requests/\(solicitud.id)/updates"
                 )
                 await MainActor.run {
-                    if lista.isEmpty {
-                        self.bitacoraLabel.text = "Aún no has enviado reportes de texto en este servicio."
-                    } else {
-                        self.bitacoraLabel.text = lista.map { "• \($0.mensaje)" }.joined(separator: "\n\n")
-                    }
+                    EstiloCP.bitacora(self.bitacoraStack, mensajes: lista.map { $0.mensaje },
+                                      vacio: "Aún no has enviado reportes de texto en este servicio.")
                 }
             } catch {
                 await MainActor.run {
-                    self.bitacoraLabel.text = "No se pudo cargar la bitácora."
+                    EstiloCP.bitacora(self.bitacoraStack, mensajes: [], vacio: "No se pudo cargar la bitácora.")
                 }
             }
         }
@@ -299,8 +293,7 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
         config.image = UIImage(systemName: simbolo)
         config.imagePadding = 8
         config.imagePlacement = .leading
-        config.baseBackgroundColor = color
-        config.cornerStyle = .medium
+        EstiloCP.estilizar(&config, color: color)
         config.buttonSize = .large
         return UIButton(configuration: config)
     }
