@@ -14,8 +14,8 @@ final class MainPageContainerViewController: UIViewController {
         let control = UISegmentedControl(items: pageTitles)
         control.selectedSegmentIndex = 0
         control.selectedSegmentTintColor = .cuidaPataVerde // #2E9E6B
-        control.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
-        control.setTitleTextAttributes([.foregroundColor: UIColor.lightGray], for: .normal)
+        control.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.cp(.footnote, .semibold)], for: .selected)
+        control.setTitleTextAttributes([.foregroundColor: UIColor.cpTinta, .font: UIFont.cp(.footnote, .medium)], for: .normal)
         control.translatesAutoresizingMaskIntoConstraints = false
         control.addTarget(self, action: #selector(segmentChanged(_:)), for: .valueChanged)
         return control
@@ -71,7 +71,7 @@ final class MainPageContainerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "CuidaPata • \(vistaActiva.tituloMostrar)"
-        view.backgroundColor = UIColor(red: 0.11, green: 0.12, blue: 0.14, alpha: 1.0) // #1C1F24
+        view.backgroundColor = .cpFondo
 
         configurarBarraNavegacion()
         setupHierarchy()
@@ -85,8 +85,8 @@ final class MainPageContainerViewController: UIViewController {
     private func configurarBarraNavegacion() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(red: 0.11, green: 0.12, blue: 0.14, alpha: 1.0)
-        appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
+        appearance.backgroundColor = .cpFondo
+        appearance.titleTextAttributes = [.foregroundColor: UIColor.cpTinta, .font: UIFont.cp(.headline, .bold)]
         navigationController?.navigationBar.standardAppearance = appearance
         navigationController?.navigationBar.scrollEdgeAppearance = appearance
         navigationController?.navigationBar.tintColor = .cuidaPataVerde
@@ -172,14 +172,7 @@ final class MainPageContainerViewController: UIViewController {
         try? Auth.auth().signOut()
         CoreDataStack.shared.cerrarSesion()
 
-        let loginVC = LoginViewController()
-        let nav = UINavigationController(rootViewController: loginVC)
-        if let escena = view.window?.windowScene,
-           let delegate = escena.delegate as? SceneDelegate,
-           let window = delegate.window {
-            window.rootViewController = nav
-            UIView.transition(with: window, duration: 0.25, options: .transitionCrossDissolve, animations: nil)
-        }
+        (view.window?.windowScene?.delegate as? SceneDelegate)?.mostrarLogin()
     }
 
 }

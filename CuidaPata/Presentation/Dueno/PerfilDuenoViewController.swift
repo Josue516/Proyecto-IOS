@@ -11,11 +11,11 @@ final class PerfilDuenoViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let stackView = UIStackView()
 
-    private let tarjetaInfoLabel: UILabel = {
-        let l = UILabel()
-        l.numberOfLines = 0
-        l.font = .systemFont(ofSize: 15)
-        return l
+    private let resumenStack: UIStackView = {
+        let st = UIStackView()
+        st.axis = .vertical
+        st.spacing = 12
+        return st
     }()
 
     private lazy var selectorDistritoButton: UIButton = {
@@ -25,7 +25,7 @@ final class PerfilDuenoViewController: UIViewController {
         config.imagePadding = 6
         config.baseForegroundColor = .label
         config.baseBackgroundColor = .systemBackground
-        config.cornerStyle = .medium
+        config.cornerStyle = .capsule
         config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)
 
         let btn = UIButton(configuration: config)
@@ -49,7 +49,7 @@ final class PerfilDuenoViewController: UIViewController {
         var config = UIButton.Configuration.filled()
         config.title = "Guardar Distrito"
         config.baseBackgroundColor = .cuidaPataVerde // #2E9E6B
-        config.cornerStyle = .medium
+        config.cornerStyle = .capsule
         config.buttonSize = .large
         return UIButton(configuration: config)
     }()
@@ -67,7 +67,7 @@ final class PerfilDuenoViewController: UIViewController {
         config.title = "Eliminar Método de Pago Guardado"
         config.baseForegroundColor = .systemRed
         config.baseBackgroundColor = .systemRed
-        config.cornerStyle = .medium
+        config.cornerStyle = .capsule
         let btn = UIButton(configuration: config)
         btn.isHidden = true
         return btn
@@ -77,7 +77,7 @@ final class PerfilDuenoViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = .cpFondo
         configurarMenuDistritos()
         configurarInterfaz()
     }
@@ -120,24 +120,20 @@ final class PerfilDuenoViewController: UIViewController {
             stackView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: -24)
         ])
 
-        let tituloEditar = UILabel()
-        tituloEditar.text = "Actualizar Ubicación"
-        tituloEditar.font = .systemFont(ofSize: 16, weight: .bold)
-
-        let tituloPagos = UILabel()
-        tituloPagos.text = "Pagos Guardados (Core Data)"
-        tituloPagos.font = .systemFont(ofSize: 16, weight: .bold)
-
+        metodoPagoLabel.font = .cp(.subheadline)
         [
-            tarjetaInfoLabel,
-            tituloEditar,
-            selectorDistritoButton,
-            otroDistritoTextField,
-            botonGuardarDatos,
-            tituloPagos,
-            metodoPagoLabel,
-            botonEliminarPago
+            resumenStack,
+            EstiloCP.tarjeta([EstiloCP.etiqueta("Tu ubicación", .headline, .semibold),
+                              selectorDistritoButton, otroDistritoTextField, botonGuardarDatos]),
+            EstiloCP.tarjeta([EstiloCP.etiqueta("Método de pago", .headline, .semibold),
+                              metodoPagoLabel, botonEliminarPago])
         ].forEach { stackView.addArrangedSubview($0) }
+
+        let recarga = UIRefreshControl()
+        recarga.addAction(UIAction { [weak self] _ in
+            self?.cargarResumen()
+        }, for: .valueChanged)
+        scrollView.refreshControl = recarga
 
         botonGuardarDatos.addTarget(self, action: #selector(guardarDistrito), for: .touchUpInside)
         botonEliminarPago.addTarget(self, action: #selector(eliminarMetodoPago), for: .touchUpInside)
@@ -153,6 +149,7 @@ final class PerfilDuenoViewController: UIViewController {
             do {
                 let resumen: ResumenPerfil = try await APIClient.shared.solicitar(endpoint: "/profile/summary")
                 await MainActor.run {
+                    self.scrollView.refreshControl?.endRefreshing()
                     self.resumenActual = resumen
                     self.renderizarResumen(resumen)
 
@@ -171,23 +168,32 @@ final class PerfilDuenoViewController: UIViewController {
                 }
             } catch {
                 await MainActor.run {
-                    self.tarjetaInfoLabel.text = "No se pudo cargar el perfil: \(error.localizedDescription)"
+                    self.scrollView.refreshControl?.endRefreshing()
+                    self.mostrarEnResumen([EstiloCP.tarjeta(
+                        [EstiloCP.etiqueta("No se pudo cargar el perfil: \(error.localizedDescription)")], color: .cpDurazno)])
                 }
             }
         }
     }
 
-    private func renderizarResumen(_ resumen: ResumenPerfil) {
-        tarjetaInfoLabel.text = """
-        \(resumen.usuario.nombreCompleto)
-        \(resumen.usuario.correo)
-        Distrito: \(resumen.usuario.distrito ?? "No definido")
+    private func mostrarEnResumen(_ vistas: [UIView]) {
+        resumenStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        vistas.forEach { resumenStack.addArrangedSubview($0) }
+    }
 
-        Resumen de Actividad
-        • Servicios completados: \(resumen.cantidadCompletados)
-        • Inversión acumulada: S/ \(String(format: "%.2f", resumen.montoTotal))
-        • Calificación: \(String(format: "%.1f", resumen.calificacionPromedio)) (\(resumen.totalResenas) reseñas)
-        """
+    private func renderizarResumen(_ resumen: ResumenPerfil) {
+        mostrarEnResumen([
+            EstiloCP.encabezado(nombre: resumen.usuario.nombreCompleto, correo: resumen.usuario.correo,
+                                detalle: "Distrito: \(resumen.usuario.distrito ?? "No definido")"),
+            EstiloCP.fila([
+                EstiloCP.dato(icono: "checkmark.seal.fill", valor: "\(resumen.cantidadCompletados)",
+                              titulo: "Servicios", detalle: "Completados", color: .cpMenta),
+                EstiloCP.dato(icono: "creditcard.fill", valor: String(format: "S/ %.0f", resumen.montoTotal),
+                              titulo: "Invertido", detalle: String(format: "S/ %.2f", resumen.montoTotal), color: .cpDurazno),
+                EstiloCP.dato(icono: "star.fill", valor: String(format: "%.1f", resumen.calificacionPromedio),
+                              titulo: "Nota", detalle: "\(resumen.totalResenas) reseñas", color: .cpLila)
+            ])
+        ])
     }
 
     @objc private func guardarDistrito() {
