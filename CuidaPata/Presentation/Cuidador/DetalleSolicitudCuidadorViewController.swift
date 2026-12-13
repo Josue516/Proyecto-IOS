@@ -150,16 +150,27 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
     }
 
     @objc private func confirmarRechazo() {
-        let alerta = UIAlertController(
-            title: "¿Rechazar solicitud?",
-            message: "El pago retenido se reembolsará automáticamente al dueño.",
-            preferredStyle: .alert
+        let modal = ConfirmacionViewController(
+            icono: "xmark.circle.fill",
+            titulo: "¿Rechazar solicitud?",
+            mensaje: "El pago retenido se reembolsará automáticamente al dueño.",
+            montoTitulo: "Monto a reembolsar al dueño",
+            monto: solicitud.subtotal,
+            detalles: [
+                .init(icono: "arrow.uturn.left.circle.fill", titulo: "Reembolso automático",
+                      valor: "El dueño recupera el total de su pago."),
+                .init(icono: "xmark.circle.fill", titulo: "Solicitud rechazada",
+                      valor: "No podrás volver a aceptarla.")
+            ],
+            colorTema: .cpDurazno,
+            textoConfirmar: "Sí, rechazar",
+            colorConfirmar: .cpDurazno,
+            textoCancelar: "No, volver"
         )
-        alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-        alerta.addAction(UIAlertAction(title: "Sí, rechazar", style: .destructive) { [weak self] _ in
+        modal.alConfirmar = { [weak self] in
             self?.cambiarEstado(a: .rechazado, mensajeExito: "Solicitud rechazada y pago reembolsado al dueño.")
-        })
-        present(alerta, animated: true)
+        }
+        present(modal, animated: true)
     }
 
     @objc private func iniciarServicio() {
@@ -167,16 +178,28 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
     }
 
     @objc private func confirmarFinalizacion() {
-        let alerta = UIAlertController(
-            title: "¿Finalizar servicio?",
-            message: "Al completar el servicio se liberará tu ganancia directamente a tu cuenta.",
-            preferredStyle: .alert
+        let ganancia = solicitud.gananciaCuidador ?? (solicitud.subtotal * 0.85)
+        let modal = ConfirmacionViewController(
+            icono: "flag.checkered.circle.fill",
+            titulo: "¿Finalizar servicio?",
+            mensaje: "Al completar el servicio se liberará tu ganancia directamente a tu cuenta.",
+            montoTitulo: "Tu ganancia neta (85%)",
+            monto: ganancia,
+            detalles: [
+                .init(icono: "lock.open.fill", titulo: "Pago liberado",
+                      valor: "Tu ganancia pasa a tu cuenta al finalizar."),
+                .init(icono: "star.fill", titulo: "Servicio completado",
+                      valor: "El dueño podrá calificar el servicio.")
+            ],
+            colorTema: .cpMenta,
+            textoConfirmar: "Finalizar Servicio",
+            colorConfirmar: .cpAzul,
+            textoCancelar: "Todavía no"
         )
-        alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-        alerta.addAction(UIAlertAction(title: "Finalizar Servicio", style: .default) { [weak self] _ in
+        modal.alConfirmar = { [weak self] in
             self?.cambiarEstado(a: .completado, mensajeExito: "¡Servicio completado! El pago ha sido liberado.")
-        })
-        present(alerta, animated: true)
+        }
+        present(modal, animated: true)
     }
 
     private func cambiarEstado(a nuevoEstado: EstadoSolicitud, mensajeExito: String) {
@@ -204,20 +227,11 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
     // MARK: - Enviar Reporte de Texto (En Curso)
 
     @objc private func mostrarModalReporte() {
-        let alerta = UIAlertController(
-            title: "Nueva Actualización",
-            message: "Escribe un reporte breve para el dueño (ej. 'Ya salimos al parque, tomó agua y está tranquilo').",
-            preferredStyle: .alert
-        )
-        alerta.addTextField { $0.placeholder = "Escribe tu mensaje aquí..." }
-        alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-        alerta.addAction(UIAlertAction(title: "Enviar", style: .default) { [weak self] _ in
-            guard let self = self,
-                  let mensaje = alerta.textFields?[0].text?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !mensaje.isEmpty else { return }
-            self.enviarReporte(mensaje: mensaje)
-        })
-        present(alerta, animated: true)
+        let modal = ReporteViewController()
+        modal.alEnviar = { [weak self] mensaje in
+            self?.enviarReporte(mensaje: mensaje)
+        }
+        present(modal, animated: true)
     }
 
     private func enviarReporte(mensaje: String) {
@@ -243,25 +257,15 @@ final class DetalleSolicitudCuidadorViewController: UIViewController {
     // MARK: - Calificar al Dueño
 
     @objc private func mostrarModalCalificar() {
-        let alerta = UIAlertController(title: "Calificar al Dueño", message: "Elige una puntuación del 1 al 5", preferredStyle: .alert)
-        alerta.addTextField {
-            $0.placeholder = "Estrellas (1 a 5)"
-            $0.keyboardType = .numberPad
-            $0.text = "5"
+        let modal = CalificacionViewController(
+            titulo: "Calificar al Dueño",
+            subtitulo: "¿Cómo fue tu experiencia con \(solicitud.nombreDueno ?? "el dueño")?",
+            placeholderComentario: "Comparte cómo fue el servicio con el dueño y su perro"
+        )
+        modal.alEnviar = { [weak self] estrellas, comentario in
+            self?.enviarCalificacion(estrellas: estrellas, comentario: comentario)
         }
-        alerta.addTextField { $0.placeholder = "Comentario sobre el dueño o su perro (opcional)" }
-
-        alerta.addAction(UIAlertAction(title: "Cancelar", style: .cancel))
-        alerta.addAction(UIAlertAction(title: "Enviar Calificación", style: .default) { [weak self] _ in
-            guard let self = self,
-                  let estrellas = Int(alerta.textFields?[0].text ?? "5"), (1...5).contains(estrellas) else {
-                self?.mostrarAlerta(titulo: "Valor inválido", mensaje: "Ingresa un número entre 1 y 5.")
-                return
-            }
-            let comentario = alerta.textFields?[1].text ?? ""
-            self.enviarCalificacion(estrellas: estrellas, comentario: comentario)
-        })
-        present(alerta, animated: true)
+        present(modal, animated: true)
     }
 
     private func enviarCalificacion(estrellas: Int, comentario: String) {
