@@ -222,14 +222,42 @@ private final class CuidadorCelda: UITableViewCell {
     private let nombreLabel: UILabel = {
         let l = UILabel()
         l.font = .systemFont(ofSize: 17, weight: .bold)
+        l.textColor = .label
         return l
     }()
 
     private let tarifaLabel: UILabel = {
         let l = UILabel()
-        l.font = .systemFont(ofSize: 16, weight: .semibold)
-        l.textColor = .systemTeal
+        l.font = .systemFont(ofSize: 16, weight: .bold)
+        l.textColor = .cuidaPataVerde
         l.textAlignment = .right
+        l.setContentHuggingPriority(.required, for: .horizontal)
+        l.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return l
+    }()
+
+    // Insignia destacada de calificación y reseñas
+    private let insigniaResenasView: UIView = {
+        let v = UIView()
+        v.backgroundColor = UIColor.systemOrange.withAlphaComponent(0.12)
+        v.layer.cornerRadius = 8
+        v.translatesAutoresizingMaskIntoConstraints = false
+        return v
+    }()
+
+    private let iconoEstrellaView: UIImageView = {
+        let config = UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)
+        let iv = UIImageView(image: UIImage(systemName: "star.fill", withConfiguration: config))
+        iv.tintColor = .systemOrange
+        iv.contentMode = .scaleAspectFit
+        iv.setContentHuggingPriority(.required, for: .horizontal)
+        return iv
+    }()
+
+    private let resenasLabel: UILabel = {
+        let l = UILabel()
+        l.font = .systemFont(ofSize: 13, weight: .semibold)
+        l.textColor = .label
         return l
     }()
 
@@ -262,11 +290,31 @@ private final class CuidadorCelda: UITableViewCell {
 
         let filaSuperior = UIStackView(arrangedSubviews: [nombreLabel, tarifaLabel])
         filaSuperior.axis = .horizontal
-        filaSuperior.distribution = .fillProportionally
+        filaSuperior.alignment = .center
+        filaSuperior.spacing = 8
 
-        let stack = UIStackView(arrangedSubviews: [filaSuperior, detallesLabel, serviciosLabel, bioLabel])
+        // Contenido interno de la insignia de reseñas
+        let contenidoInsignia = UIStackView(arrangedSubviews: [iconoEstrellaView, resenasLabel])
+        contenidoInsignia.axis = .horizontal
+        contenidoInsignia.alignment = .center
+        contenidoInsignia.spacing = 5
+        contenidoInsignia.translatesAutoresizingMaskIntoConstraints = false
+
+        insigniaResenasView.addSubview(contenidoInsignia)
+        NSLayoutConstraint.activate([
+            contenidoInsignia.topAnchor.constraint(equalTo: insigniaResenasView.topAnchor, constant: 4),
+            contenidoInsignia.bottomAnchor.constraint(equalTo: insigniaResenasView.bottomAnchor, constant: -4),
+            contenidoInsignia.leadingAnchor.constraint(equalTo: insigniaResenasView.leadingAnchor, constant: 8),
+            contenidoInsignia.trailingAnchor.constraint(equalTo: insigniaResenasView.trailingAnchor, constant: -10)
+        ])
+
+        // Contenedor para que la insignia se ajuste al ancho de su texto
+        let filaResenas = UIStackView(arrangedSubviews: [insigniaResenasView, UIView()])
+        filaResenas.axis = .horizontal
+
+        let stack = UIStackView(arrangedSubviews: [filaSuperior, filaResenas, detallesLabel, serviciosLabel, bioLabel])
         stack.axis = .vertical
-        stack.spacing = 4
+        stack.spacing = 6
         stack.translatesAutoresizingMaskIntoConstraints = false
 
         contentView.addSubview(stack)
@@ -277,21 +325,26 @@ private final class CuidadorCelda: UITableViewCell {
             stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -12)
         ])
     }
-
     required init?(coder: NSCoder) { fatalError() }
-
     func configurar(con cuidador: CuidadorDetalle) {
         let miId = CoreDataStack.shared.obtenerSesionActual()?.usuario.id
         let esMiCuenta = (miId != nil && cuidador.usuarioId == miId)
         let sufijo = esMiCuenta ? " (Tu cuenta)" : ""
-
         nombreLabel.text = "\(cuidador.nombreCompleto ?? "Cuidador")\(sufijo)"
         tarifaLabel.text = String(format: "S/ %.2f/h", cuidador.tarifaHora)
-
-        let distrito = cuidador.distrito ?? "Lima"
+        // Formato limpio de estrellas y pluralización de reseñas
         let calificacion = cuidador.calificacionPromedio ?? 5.0
         let resenas = cuidador.totalResenas ?? 0
-        detallesLabel.text = "\(distrito) • \(String(format: "%.1f", calificacion)) (\(resenas)) • \(cuidador.anosExperiencia) años exp."
+        let esEntero = calificacion.truncatingRemainder(dividingBy: 1) == 0
+        let puntajeTexto = String(format: esEntero ? "%.0f" : "%.1f", calificacion)
+        let palabraEstrella = (puntajeTexto == "1") ? "estrella" : "estrellas"
+        let palabraResena = (resenas == 1) ? "reseña" : "reseñas"
+
+        resenasLabel.text = "\(puntajeTexto) \(palabraEstrella) (\(resenas) \(palabraResena))"
+
+        let distrito = cuidador.distrito ?? "Lima"
+        let palabraAnos = (cuidador.anosExperiencia == 1) ? "año" : "años"
+        detallesLabel.text = "\(distrito) • \(cuidador.anosExperiencia) \(palabraAnos) de experiencia"
 
         let serviciosTexto = cuidador.serviciosOfrecidos
             .map { $0.replacingOccurrences(of: "_", with: " ").capitalized }
@@ -300,3 +353,4 @@ private final class CuidadorCelda: UITableViewCell {
         bioLabel.text = (cuidador.biografia?.isEmpty == false) ? cuidador.biografia : "Sin descripción adicional."
     }
 }
+
