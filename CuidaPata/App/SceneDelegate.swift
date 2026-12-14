@@ -9,6 +9,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let window = UIWindow(windowScene: windowScene)
         self.window = window
+        TemaManager.shared.restaurar(en: window)
         evaluarRutaInicial()
         window.makeKeyAndVisible()
     }
@@ -41,5 +42,3 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         UIView.transition(with: window, duration: 0.25, options: .transitionCrossDissolve, animations: nil)
     }
 }
-
-

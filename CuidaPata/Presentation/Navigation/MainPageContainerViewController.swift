@@ -13,7 +13,7 @@ final class MainPageContainerViewController: UIViewController {
     private lazy var segmentedControl: UISegmentedControl = {
         let control = UISegmentedControl(items: pageTitles)
         control.selectedSegmentIndex = 0
-        control.selectedSegmentTintColor = .cuidaPataVerde // #2E9E6B
+        control.selectedSegmentTintColor = .cuidaPataVerde
         control.setTitleTextAttributes([.foregroundColor: UIColor.white, .font: UIFont.cp(.footnote, .semibold)], for: .selected)
         control.setTitleTextAttributes([.foregroundColor: UIColor.cpTinta, .font: UIFont.cp(.footnote, .medium)], for: .normal)
         control.translatesAutoresizingMaskIntoConstraints = false
@@ -39,7 +39,6 @@ final class MainPageContainerViewController: UIViewController {
     init(usuario: Usuario, vistaActiva: RolUsuario) {
         self.usuario = usuario
         self.vistaActiva = vistaActiva
-
         if vistaActiva == .cuidador {
             self.pageTitles = ["Solicitudes", "Servicios", "Perfil"]
             self.pages = [
@@ -56,8 +55,6 @@ final class MainPageContainerViewController: UIViewController {
                 PerfilDuenoViewController()
             ]
         }
-
-
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -72,11 +69,9 @@ final class MainPageContainerViewController: UIViewController {
         super.viewDidLoad()
         title = "CuidaPata • \(vistaActiva.tituloMostrar)"
         view.backgroundColor = .cpFondo
-
         configurarBarraNavegacion()
         setupHierarchy()
         setupConstraints()
-
         if let firstPage = pages.first {
             pageViewController.setViewControllers([firstPage], direction: .forward, animated: false)
         }
@@ -91,7 +86,17 @@ final class MainPageContainerViewController: UIViewController {
         navigationController?.navigationBar.scrollEdgeAppearance = appearance
         navigationController?.navigationBar.tintColor = .cuidaPataVerde
 
-        // Botón Cerrar Sesión a la derecha (visible para todos los roles)
+        // Botón tema (luna/sol) — sin texto, ocupa mínimo espacio
+        let iconoTema = TemaManager.shared.esModoOscuro ? "sun.max.fill" : "moon.fill"
+        let botonTema = UIBarButtonItem(
+            image: UIImage(systemName: iconoTema),
+            style: .plain,
+            target: self,
+            action: #selector(alternarTema)
+        )
+        botonTema.tintColor = .cpAzul
+
+        // Botón Cerrar Sesión a la derecha
         let botonSalir = UIBarButtonItem(
             title: "Salir",
             style: .plain,
@@ -99,7 +104,8 @@ final class MainPageContainerViewController: UIViewController {
             action: #selector(confirmarCerrarSesion)
         )
         botonSalir.tintColor = .systemRed
-        navigationItem.rightBarButtonItem = botonSalir
+
+        navigationItem.rightBarButtonItems = [botonSalir, botonTema]
 
         // Botón cambio de rol a la izquierda (exclusivo para administradores)
         if usuario.rol == .admin {
@@ -113,10 +119,8 @@ final class MainPageContainerViewController: UIViewController {
         }
     }
 
-
     private func setupHierarchy() {
         view.addSubview(segmentedControl)
-
         addChild(pageViewController)
         view.addSubview(pageViewController.view)
         pageViewController.didMove(toParent: self)
@@ -124,13 +128,11 @@ final class MainPageContainerViewController: UIViewController {
 
     private func setupConstraints() {
         let safeArea = view.safeAreaLayoutGuide
-
         NSLayoutConstraint.activate([
             segmentedControl.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 8),
             segmentedControl.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 16),
             segmentedControl.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -16),
             segmentedControl.heightAnchor.constraint(equalToConstant: 36),
-
             pageViewController.view.topAnchor.constraint(equalTo: segmentedControl.bottomAnchor, constant: 8),
             pageViewController.view.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
             pageViewController.view.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
@@ -140,10 +142,18 @@ final class MainPageContainerViewController: UIViewController {
 
     // MARK: - Acciones
 
+    @objc private func alternarTema() {
+        let nuevoEstilo = TemaManager.shared.alternar(en: view.window)
+        let nuevoIcono = nuevoEstilo == .dark ? "sun.max.fill" : "moon.fill"
+        // Actualizar el ícono del botón sin reconstruir toda la barra
+        navigationItem.rightBarButtonItems?.first(where: { $0.action == #selector(alternarTema) })?
+            .image = UIImage(systemName: nuevoIcono)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
     @objc private func segmentChanged(_ sender: UISegmentedControl) {
         let targetIndex = sender.selectedSegmentIndex
         guard targetIndex != currentIndex, pages.indices.contains(targetIndex) else { return }
-
         let direction: UIPageViewController.NavigationDirection = targetIndex > currentIndex ? .forward : .reverse
         currentIndex = targetIndex
         pageViewController.setViewControllers([pages[targetIndex]], direction: direction, animated: true)
@@ -153,7 +163,6 @@ final class MainPageContainerViewController: UIViewController {
         guard usuario.rol == .admin else { return }
         let nuevaVista: RolUsuario = (vistaActiva == .dueno) ? .cuidador : .dueno
         CoreDataStack.shared.actualizarVistaActiva(nuevaVista)
-
         if let sceneDelegate = view.window?.windowScene?.delegate as? SceneDelegate {
             sceneDelegate.evaluarRutaInicial()
         }
@@ -171,15 +180,13 @@ final class MainPageContainerViewController: UIViewController {
     private func ejecutarLogout() {
         try? Auth.auth().signOut()
         CoreDataStack.shared.cerrarSesion()
-
         (view.window?.windowScene?.delegate as? SceneDelegate)?.mostrarLogin()
     }
-
 }
 
 // MARK: - UIPageViewControllerDataSource & Delegate
-extension MainPageContainerViewController: UIPageViewControllerDataSource, UIPageViewControllerDelegate {
 
+extension MainPageContainerViewController: UIPageViewControllerDataSource, UIPageViewControllerDelegate {
     func pageViewController(
         _ pageViewController: UIPageViewController,
         viewControllerBefore viewController: UIViewController
@@ -187,6 +194,7 @@ extension MainPageContainerViewController: UIPageViewControllerDataSource, UIPag
         guard let index = pages.firstIndex(of: viewController), index > 0 else { return nil }
         return pages[index - 1]
     }
+
     func pageViewController(
         _ pageViewController: UIPageViewController,
         viewControllerAfter viewController: UIViewController
@@ -204,7 +212,6 @@ extension MainPageContainerViewController: UIPageViewControllerDataSource, UIPag
         guard completed,
               let visibleVC = pageViewController.viewControllers?.first,
               let index = pages.firstIndex(of: visibleVC) else { return }
-
         currentIndex = index
         segmentedControl.selectedSegmentIndex = index
     }

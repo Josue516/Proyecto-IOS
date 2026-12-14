@@ -21,6 +21,7 @@
 		CA596E3830BBBF5500FAD315 /* CoreDataStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E3730BBBF5500FAD315 /* CoreDataStack.swift */; };
 		CA596E3A30BBBF5A00FAD315 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E3930BBBF5A00FAD315 /* APIClient.swift */; };
 		CA596E3C30BBBF5F00FAD315 /* FirebaseAuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E3B30BBBF5F00FAD315 /* FirebaseAuthManager.swift */; };
+		CA596E4130BBBF9900FAD315 /* TemaManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA596E4030BBBF9900FAD315 /* TemaManager.swift */; };
 		CA689A8730BFBBE900B649A5 /* EnumsCuidaPata.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA689A8630BFBBE900B649A5 /* EnumsCuidaPata.swift */; };
 		CA689A8930BFBC1B00B649A5 /* RespuestasGenericas.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA689A8830BFBC1B00B649A5 /* RespuestasGenericas.swift */; };
 		CA689A8B30BFBC3500B649A5 /* Usuario.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA689A8A30BFBC3500B649A5 /* Usuario.swift */; };
@@ -62,6 +63,7 @@
 		CA596E3730BBBF5500FAD315 /* CoreDataStack.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CoreDataStack.swift; sourceTree = "<group>"; };
 		CA596E3930BBBF5A00FAD315 /* APIClient.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		CA596E3B30BBBF5F00FAD315 /* FirebaseAuthManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FirebaseAuthManager.swift; sourceTree = "<group>"; };
+		CA596E4030BBBF9900FAD315 /* TemaManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TemaManager.swift; sourceTree = "<group>"; };
 		CA689A8630BFBBE900B649A5 /* EnumsCuidaPata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnumsCuidaPata.swift; sourceTree = "<group>"; };
 		CA689A8830BFBC1B00B649A5 /* RespuestasGenericas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RespuestasGenericas.swift; sourceTree = "<group>"; };
 		CA689A8A30BFBC3500B649A5 /* Usuario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Usuario.swift; sourceTree = "<group>"; };
@@ -140,6 +142,7 @@
 		CA596E3330BBBF2400FAD315 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				CA596E4030BBBF9900FAD315 /* TemaManager.swift */,
 				CA689A8530BFBB7400B649A5 /* Modelos */,
 				CA596E3630BBBF4F00FAD315 /* Persistence */,
 				CA596E3530BBBF4400FAD315 /* Network */,
@@ -355,6 +358,7 @@
 				CA8DFD6D30C091FD0019FAD1 /* SolicitarServicioViewController.swift in Sources */,
 				CA689A9130BFBCEB00B649A5 /* SolicitudServicio.swift in Sources */,
 				CA596E3C30BBBF5F00FAD315 /* FirebaseAuthManager.swift in Sources */,
+				CA596E4130BBBF9900FAD315 /* TemaManager.swift in Sources */,
 				CA8EDFD530CBA95D00F01ACF /* PerfilCuidadorViewController.swift in Sources */,
 				CAE811D830C1395500159828 /* MisSolicitudesViewController.swift in Sources */,
 				A4947D5F30CE4407002964D9 /* CalificacionViewController.swift in Sources */,
